@@ -1,0 +1,20 @@
+name: Something fails / Algo falla
+description: A bug or a device that doesn't work well. / Un fallo o un aparato que no va bien.
+title: "[Bug] "
+body:
+  - type: textarea
+    id: que
+    attributes:
+      label: What happened? / ¿Qué pasó?
+    validations:
+      required: true
+  - type: input
+    id: aparato
+    attributes:
+      label: Device / Aparato
+      placeholder: GameDAC Gen 2, USB headset...
+  - type: input
+    id: version
+    attributes:
+      label: Re-Sonar version / Versión
+      placeholder: 0.9.1

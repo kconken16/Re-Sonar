@@ -1,0 +1,11 @@
+#include <windows.h>
+1 ICON "../src/app.ico"
+10 RCDATA "../out/instalar.html"
+11 RCDATA "../src/WebView2Loader.dll"
+20 RCDATA "../out/Re-Sonar.exe"
+21 RCDATA "../out/ruido.zip"
+1 24 "../prep/p.manifest"
+1 VERSIONINFO
+FILEVERSION 0,9,1,0
+PRODUCTVERSION 0,9,1,0
+{ BLOCK "StringFileInfo" { BLOCK "0c0a04b0" { VALUE "FileDescription", "Instalar Re-Sonar" VALUE "FileVersion", "0.9.1" VALUE "ProductName", "Re-Sonar" VALUE "ProductVersion", "0.9.1" } } BLOCK "VarFileInfo" { VALUE "Translation", 0x0c0a, 1200 } }
