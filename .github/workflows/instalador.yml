@@ -1,0 +1,27 @@
+# Compila el instalador y lo pega al release. Corre solo al publicar un release, o a mano desde Actions > instalador > Run workflow
+name: instalador
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      etiqueta:
+        description: "Release donde se pega / Release to attach it to"
+        default: "v0.9.3-beta"
+permissions:
+  contents: write
+jobs:
+  exe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y g++-mingw-w64-x86-64
+      - run: bash instalador.sh
+      - name: Pegar al release
+        run: |
+          v="${ETIQUETA#v}"; n="Instalar.Re-Sonar.${v%%-*}.exe"
+          cp "out/Instalar Re-Sonar.exe" "$n"; sha256sum "$n"
+          gh release upload "$ETIQUETA" "$n" --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ETIQUETA: ${{ inputs.etiqueta || github.event.release.tag_name }}

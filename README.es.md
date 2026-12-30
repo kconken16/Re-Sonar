@@ -7,7 +7,7 @@
 **El mezclador de audio para los que están cansados de Sonar.**<br>
 Cada app con su barra y cada sonido por el aparato que quieras. De cualquier marca. Gratis.
 
-<img src="docs/b-version-es.svg" alt="versión 0.9.3 beta"> <img src="docs/b-windows-es.svg" alt="Windows 11"> <img src="docs/b-dac-es.svg" alt="GameDAC Gen 2"> <img src="docs/b-update-es.svg" alt="se actualiza en el programa"> <img src="docs/b-precio-es.svg" alt="gratis">
+<img src="docs/b-version-es.svg" alt="versión 0.9.3 beta"> <img src="docs/b-windows-es.svg" alt="Windows 11"> <img src="docs/b-windows10-es.svg" alt="Windows 10: sin probar"> <img src="docs/b-linux-es.svg" alt="Linux: todavía no"> <img src="docs/b-dac-es.svg" alt="GameDAC Gen 2"> <img src="docs/b-update-es.svg" alt="se actualiza en el programa"> <img src="docs/b-precio-es.svg" alt="gratis">
 
 <a href="../../releases/latest"><b>Descargar Re-Sonar 0.9.3</b></a>
 
@@ -43,7 +43,7 @@ Toda tu mezcla en un panel pequeño y transparente. Si tienes varios monitores, 
 
 - **Tres maneras de abrirlo:** el botón del programa, el icono junto al reloj de Windows o `Ctrl+Alt+B`.
 - **Se configura solo.** El icono sale junto al reloj desde el principio.
-- **A tu gusto.** Eliges la transparencia, qué canales salen y si se queda fijo en su sitio.
+- **Vidrio de verdad.** La gota de arriba del panel ajusta ahí mismo qué tan transparente es. También eliges qué canales salen y si se queda fijo en su sitio.
 
 ## ¿Te gusta lo transparente? Toma
 <img src="docs/cristal-es.png" alt="Tema Cristal: el fondo de pantalla se ve desenfocado detrás de toda la ventana" width="100%">
@@ -114,8 +114,9 @@ Cada parche te llega dentro del programa. El botón sale arriba, le das un clic 
 | | |
 |---|---|
 | **Windows 11** | Sí |
-| **Windows 10** | Sin probar todavía. Si lo pruebas, [cuéntame cómo te fue](../../issues) |
-| **Linux y Mac** | No |
+| **Windows 10** | Trae código para él, pero nadie lo ha probado todavía. Si lo pruebas, [cuéntame cómo te fue](../../issues) |
+| **Linux** | Todavía no. Depende del audio de Windows, los cables de VB-Audio y WebView2 |
+| **Mac** | No |
 | **Aparatos de sonido** | Cualquiera que Windows reconozca: USB, Bluetooth, jack, HDMI o DAC |
 | **Batería** | Logitech PRO X 2 LIGHTSPEED, algunos mouse Pulsar, controles de Xbox y aparatos Bluetooth cuya batería salga en Windows |
 
@@ -138,7 +139,7 @@ Desde Configuración de Windows > Aplicaciones. Los cables se quedan, por si otr
 <details>
 <summary><b>Para desarrolladores</b></summary>
 
-Es C++17 con la interfaz en HTML. El código está en [`src`](src) y [`ui`](ui), y `build.sh` crea el `.exe` de Windows con MinGW. `instalador.sh` también necesita `out/ruido.zip`, con la librería compilada desde [`ruido`](ruido). Las imágenes salen de [`docs/diseno`](docs/diseno) y muestran la interfaz real con datos de ejemplo.
+Es C++17 con la interfaz en HTML. El código está en [`src`](src) y [`ui`](ui), y `build.sh` crea el `.exe` de Windows con MinGW. `instalador.sh` crea el instalador. La librería de ruido, compilada desde [`ruido`](ruido), ya viene en `inst/ruido.zip`. Las imágenes salen de [`docs/diseno`](docs/diseno) y muestran la interfaz real con datos de ejemplo.
 </details>
 
 ## Apoya el proyecto

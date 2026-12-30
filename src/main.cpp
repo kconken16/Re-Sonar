@@ -7,7 +7,7 @@
 #include "pildora.h"
 #include "barra.h"
 #include "act.h"
-#define VER "0.9.3"
+#define VER "0.9.3 fix"
 #include <windowsx.h>
 #include "sonido.h"
 #include <psapi.h>
@@ -19,8 +19,9 @@
 #define WM_TRAY (WM_APP + 1)
 #define WM_SHOWME (WM_APP + 2)
 #define WM_DESTAPA (WM_APP + 9)
+#define WM_DESLIZA (WM_APP + 11)
 enum { T_LV = 1, T_SCAN, T_FREE, T_SAVE, T_TEC };
-static HINSTANCE HI; static Motor M; static Cables Cab; static Dac Pan; static Rueda Rue; static Bateria Bat; static Pildora Pil; static bool FM = false; static Barra Bar; static Nueva Act; static json Mal; static float MOp = 1; static Extras Ex; static json Cfg = json::object(); static UINT TaskbarMsg; static HWND Host; static HICON IcoOn, IcoOff; static bool TrayMuted = false, Quit = false, Nuevo = false;
+static HINSTANCE HI; static Motor M; static Cables Cab; static Dac Pan; static Rueda Rue; static Bateria Bat; static Pildora Pil; static bool FM = false, Moviendo = false; static Barra Bar; static Nueva Act; static json Mal; static float MOp = 1; static Extras Ex; static json Cfg = json::object(); static UINT TaskbarMsg; static HWND Host; static HICON IcoOn, IcoOff; static bool TrayMuted = false, Quit = false, Nuevo = false;
 struct View { HWND w = nullptr; WvController* c = nullptr; WvCore* v = nullptr; bool ready = false, busy = false, show = false, mini = false; ULONGLONG hid = 0, pide = 0, oye = 0; int intentos = 0; std::set<string> icons; };
 static View Main, Mini; static WvEnv* Env = nullptr; static bool EnvBusy = false;
 
@@ -106,6 +107,8 @@ static void flotar(); static void ponFlo(const char*, bool); static void rapido(
 static bool fijo(const char* k) { return Cfg.contains("flo") && Cfg["flo"].is_object() && Cfg["flo"].contains("fijo") && Cfg["flo"]["fijo"].is_object() && Cfg["flo"]["fijo"].value(k, false); }
 static void ponIdioma() { bool e = Cfg.contains("opt") && Cfg["opt"].is_object() && Cfg["opt"].contains("idioma") && Cfg["opt"]["idioma"] == "en"; if (e == Ing) return; Ing = e; if (Host) tray(NIM_MODIFY); Pil.pintar(); }
 static void applyCfg(View* from) { ponIdioma(); M.rules(Cfg); Cab.alta = opt("hz96", true); leerAtajos(); Cab.efectos(Cfg); Pan.ajustes(Cfg); flotar(); listen(); trayState(); SetTimer(Host, T_SAVE, 400, 0); for (View* v : {&Main, &Mini}) if (v != from) post(*v, {{"t", "cfg"}, {"c", Cfg}}); }
+// El vidrio solo se ve en una ventana activa. El menu flotante nunca lo es, asi que se le dice a Windows que lo pinte igual
+static void vivo() { if (!Mini.w || !Mini.show) return; int b = 3; DwmSetWindowAttribute(Mini.w, 38, &b, 4); DefWindowProcW(Mini.w, WM_NCACTIVATE, TRUE, -1); }
 static void open(View&); static void hide(View&); static void apertura(bool otra);
 
 static json elMic(int i) { const json a = Cfg.value("mics", json::array()); return a.is_array() && (int)a.size() > i && a[i].is_object() ? a[i] : json::object(); }
@@ -139,7 +142,7 @@ static void onMsg(View& v, const json& j) {
   else if (t == "abrir") open(Main);
   else if (t == "rapido") rapido();
   else if (t == "alto" && v.mini && v.w) { UINT dpi = GetDpiForWindow(v.w); RECT a; SystemParametersInfoW(SPI_GETWORKAREA, 0, &a, 0); int w = MulDiv(400, dpi, 96), h = std::min<int>(MulDiv(j.value("h", 480), dpi, 96), a.bottom - a.top - 24); POINT p; if (FM && sitio("menu", p)) { HMONITOR q = MonitorFromPoint({p.x + 40, p.y + 20}, MONITOR_DEFAULTTONEAREST); MONITORINFO i{}; i.cbSize = sizeof i; GetMonitorInfoW(q, &i); p.x = std::clamp<LONG>(p.x, i.rcWork.left, std::max(i.rcWork.left, i.rcWork.right - w)); p.y = std::clamp<LONG>(p.y, i.rcWork.top, std::max(i.rcWork.top, i.rcWork.bottom - h)); SetWindowPos(v.w, HWND_TOPMOST, p.x, p.y, w, h, SWP_NOACTIVATE); return; } SetWindowPos(v.w, HWND_TOPMOST, a.right - w - 12, a.bottom - h - 12, w, h, SWP_NOACTIVATE); }
-  else if (t == "arrastra" && v.mini && FM && v.w && !fijo("menu")) { ReleaseCapture(); PostMessageW(v.w, WM_NCLBUTTONDOWN, HTCAPTION, 0); }   // la mueve Windows: va pegada al mouse
+  else if (t == "arrastra" && v.mini && FM && v.w && !fijo("menu")) PostMessageW(Host, WM_DESLIZA, 0, 0);
   else if (t == "arregla1") { M.arreglaSalida(); Mal = json(); M.van = 0; postState(Main); postState(Mini); }
   else if (t == "calibra") Ex.medirVoz(Cab, j.value("i", 0));
   else if (t == "sube") { if (Dev* d = M.dev(u16(j.value("id", "")))) if (d->in && d->vol) { float a = 0, lo = 0, hi = 0, st = 0; if (SUCCEEDED(d->vol->GetMasterVolumeLevel(&a)) && SUCCEEDED(d->vol->GetVolumeRange(&lo, &hi, &st))) { float n = std::clamp(a + (float)j.value("db", 0.), lo, hi); d->vol->SetMasterVolumeLevel(n, nullptr); float g = 0; d->vol->GetMasterVolumeLevelScalar(&g); if (g < .1f) d->vol->SetMasterVolumeLevelScalar(.1f, nullptr); logf("calibrar: %s de %.1f a %.1f dB", u8(d->name).c_str(), a, n); } postState(Main); } }
@@ -190,7 +193,7 @@ static LRESULT CALLBACK Proc(HWND w, UINT m, WPARAM a, LPARAM l) {
   View* v = w == Main.w ? &Main : w == Mini.w ? &Mini : nullptr;
   switch (m) {
     case WM_SIZE: if (v) { fit(*v); if (v == &Main && v->c) v->c->putVisible(a != SIZE_MINIMIZED); if (v == &Main && Bar.w) barra(); } return 0;
-    case WM_MOVE: if (v && v->c) v->c->NotifyMoved(); if (v == &Main && Bar.w) barra(); return 0;
+    case WM_MOVE: if (v && v->c && !Moviendo) v->c->NotifyMoved(); if (v == &Main && Bar.w) barra(); return 0;
     case WM_EXITSIZEMOVE: if (v == &Mini && FM) sitio("menu", w); return 0;
     case WM_SETFOCUS: if (v && v->c) v->c->MoveFocus(0); return 0;
     case WM_ERASEBKGND: { RECT r; GetClientRect(w, &r); FillRect((HDC)a, &r, (HBRUSH)GetStockObject(BLACK_BRUSH)); return 1; }
@@ -214,13 +217,14 @@ static void open(View& v) {
   if (&v == &Main && !YaAbrio) apertura();
   if (!v.w) { UINT d = GetDpiForSystem(); if (v.mini) { v.w = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_TOPMOST, L"ReSonarV", APP, WS_POPUP, 0, 0, MulDiv(400, d, 96), MulDiv(520, d, 96), 0, 0, HI, 0); int c = 2, b = 3; BOOL k = TRUE; DwmSetWindowAttribute(v.w, 20, &k, 4); DwmSetWindowAttribute(v.w, 33, &c, 4); DwmSetWindowAttribute(v.w, 38, &b, 4); MARGINS g{-1, -1, -1, -1}; DwmExtendFrameIntoClientArea(v.w, &g); flotar(); aclarar(v.w, MOp); RECT a; SystemParametersInfoW(SPI_GETWORKAREA, 0, &a, 0); RECT r; GetWindowRect(v.w, &r); SetWindowPos(v.w, HWND_TOPMOST, a.right - (r.right - r.left) - 12, a.bottom - (r.bottom - r.top) - 12, 0, 0, SWP_NOSIZE | SWP_NOACTIVATE); }
     else { RECT a; SystemParametersInfoW(SPI_GETWORKAREA, 0, &a, 0); int W = std::min<int>(MulDiv(1280, d, 96), a.right - a.left - 40), H = std::min<int>(MulDiv(800, d, 96), a.bottom - a.top - 40); v.w = CreateWindowExW(0, L"ReSonarV", APP, WS_OVERLAPPEDWINDOW, a.left + (a.right - a.left - W) / 2, a.top + (a.bottom - a.top - H) / 2, W, H, 0, 0, HI, 0); look(v.w); if (Tapa) tapar(true); if (opt("encima", false)) SetWindowPos(v.w, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE); } }
-  v.show = true; v.hid = 0; v.pide = v.ready ? GetTickCount64() : 0; v.intentos = 0; if (v.ready) post(v, {{"t", "ping"}}); attach(v); if (v.c) v.c->putVisible(TRUE); if (v.mini && FM) ShowWindow(v.w, SW_SHOWNOACTIVATE); else { ShowWindow(v.w, IsIconic(v.w) ? SW_RESTORE : SW_SHOW); SetForegroundWindow(v.w); } listen(); M.scan(); postState(v); post(v, {{"t", "abierta"}}); if (&v == &Main && Mini.show && !FM) hide(Mini);
+  v.show = true; v.hid = 0; v.pide = v.ready ? GetTickCount64() : 0; v.intentos = 0; if (v.ready) post(v, {{"t", "ping"}}); attach(v); if (v.c) v.c->putVisible(TRUE); if (v.mini && FM) { ShowWindow(v.w, SW_SHOWNOACTIVATE); vivo(); } else { ShowWindow(v.w, IsIconic(v.w) ? SW_RESTORE : SW_SHOW); SetForegroundWindow(v.w); } listen(); M.scan(); postState(v); post(v, {{"t", "abierta"}}); if (&v == &Main && Mini.show && !FM) hide(Mini);
 }
 static void hide(View& v) { if (!v.show) return; v.show = false; if (!v.mini) Pan.ver = false; v.hid = GetTickCount64(); ShowWindow(v.w, SW_HIDE); if (v.c) v.c->putVisible(FALSE); if (!v.mini) barra(); listen(); }
 static LRESULT CALLBACK HostProc(HWND w, UINT m, WPARAM a, LPARAM l) {
   if (m == TaskbarMsg && m) { tray(NIM_ADD); return 0; }
   switch (m) {
     case WM_SHOWME: open(Main); return 0;
+    case WM_DESLIZA: if (Mini.w && Mini.show && FM && !Moviendo) { Moviendo = true; post(Mini, {{"t", "quieto"}, {"on", true}}); ReleaseCapture(); bool q = deslizar(Mini.w); Moviendo = false; if (Mini.c) Mini.c->NotifyMoved(); post(Mini, {{"t", "quieto"}, {"on", false}}); if (q) sitio("menu", Mini.w); vivo(); } return 0;
     case WM_DESTAPA: if (Tapa) { tapar(false); if (Main.show) SetForegroundWindow(Main.w); } return 0;
     case WM_HOTKEY: if (a == 1) muteMics(-1); else if (a == 2) { if (FM) ponFlo("menu", false); else if (Mini.show) hide(Mini); else open(Mini); } else if (Dev* d = M.defOut()) { float g = 0; if (d->vol) d->vol->GetMasterVolumeLevelScalar(&g); int lim = 100; const json o = Cfg.value("opt", json::object()); if (o.is_object() && o.contains("lim") && o["lim"].is_number()) lim = o["lim"]; ponVol(d, std::clamp(roundf(g * 100) + (a == 3 ? 2 : -2), 0.f, (float)std::max(lim, (int)roundf(g * 100)))); postState(Main); postState(Mini); } return 0;
     case WM_TRAY: if (l == WM_LBUTTONUP) { if (FM) ponFlo("menu", false); else if (Mini.show || GetTickCount64() - Mini.hid < 250) hide(Mini); else open(Mini); } else if (l == WM_LBUTTONDBLCLK) open(Main); else if (l == WM_MBUTTONUP) muteMics(-1);
@@ -229,7 +233,7 @@ static LRESULT CALLBACK HostProc(HWND w, UINT m, WPARAM a, LPARAM l) {
       if (a == T_TEC) { mirarAtajos(); return 0; } if (a == T_LV) paso_rueda();
       if (a == T_LV) { bool vis = (Main.show && !IsIconic(Main.w) && Main.ready) || (Mini.show && Mini.ready); static int skip = 0; bool work = vis || Pan.usa(); for (auto& c : M.ch) work |= c.parejo || c.ceder > 0; if (!work && ++skip % 16) return 0; json j = M.tick(vis); alDia(); if (vis && j.contains("d")) for (auto& x : Cab.mic) if (x.suena && !x.caido && j["d"].contains(u8(x.de))) { int q[2]; static int va[2][2] = {}; for (int k = 0; k < 2; k++) { q[k] = (int)lroundf(std::min(1.f, (k ? x.vivo : x.sale).exchange(0)) * 1000); int& u = va[&x - Cab.mic][k]; if (!q[k]) q[k] = u * 3 / 4; u = q[k]; } j["d"][u8(x.de)] = {q[0], q[0], q[1]}; /* sale a las apps, entra */ }
         if (vis) { json c = json::object(); static std::map<string, std::array<int, 2>> an; for (auto& x : Cab.canal) if (!x.second.de.empty()) { int q[2] = {(int)lroundf(std::min(1.f, x.second.saL.exchange(0)) * 1000), (int)lroundf(std::min(1.f, x.second.saR.exchange(0)) * 1000)}; auto& u = an[x.first]; for (int k = 0; k < 2; k++) { if (!x.second.suena) q[k] = 0; else if (!q[k]) q[k] = u[k] * 3 / 4; u[k] = q[k]; } float g = M.mando(x.second.a); c[x.first] = {(int)(q[0] * g), (int)(q[1] * g)}; } if (!c.empty()) j["c"] = c; }   /* lo que de verdad pasa por el canal */ if (vis) { if (Main.show) post(Main, j); if (Mini.show) post(Mini, j); } }
-      if (a == T_SCAN) { static int min = 0; if (++min % 20 == 0) Cab.recuerdaVoz(); latido(Main); latido(Mini); Pil.arriba(); Cab.paso(M, micNames()); M.scan(); M.general(); trayState(); aLaVista(); barra(); Mal = M.salidaMal(); { static int ac = -1; static ULONGLONG ta = 0; ULONGLONG q = GetTickCount64(); if (opt("actauto", true) && q > 90000 && (!ta || q - ta > 86400000) && !Mini.show) { ta = q; Act.buscar(); } if (int c = Act.cam; c != ac) { ac = c; post(Main, Act.estado()); } } for (View* v : {&Main, &Mini}) if (v->show) { static string last[2]; string s = estadoM(false).dump(-1, ' ', false, json::error_handler_t::replace); string& o = last[v->mini]; if (s != o) { o = s; postState(*v); listen(); } } else if (v->c && v->hid && GetTickCount64() - v->hid > 45000) drop(*v); }   // oculta: la interfaz se descarga y queda solo el motor
+      if (a == T_SCAN) { static int min = 0; if (++min % 20 == 0) Cab.recuerdaVoz(); latido(Main); latido(Mini); if (FM) vivo(); Pil.arriba(); Cab.paso(M, micNames()); M.scan(); M.general(); trayState(); aLaVista(); barra(); Mal = M.salidaMal(); { static int ac = -1; static ULONGLONG ta = 0; ULONGLONG q = GetTickCount64(); if (opt("actauto", true) && q > 90000 && (!ta || q - ta > 86400000) && !Mini.show) { ta = q; Act.buscar(); } if (int c = Act.cam; c != ac) { ac = c; post(Main, Act.estado()); } } for (View* v : {&Main, &Mini}) if (v->show) { static string last[2]; string s = estadoM(false).dump(-1, ' ', false, json::error_handler_t::replace); string& o = last[v->mini]; if (s != o) { o = s; postState(*v); listen(); } } else if (v->c && v->hid && GetTickCount64() - v->hid > 45000) drop(*v); }   // oculta: la interfaz se descarga y queda solo el motor
       if (a == T_SAVE) { KillTimer(w, T_SAVE); saveCfg(); } return 0;
     case WM_ENDSESSION: if (a) { DeleteFileW(file(L"abierto").c_str()); saveCfg(); M.ruJ = M.ruC = 1; M.general(true); M.apply(); Rue.parar(); Pan.parar(); Bat.parar(); Cab.parar(M); } return 0;
     case WM_DESTROY: Act.parar(); Ape.parar(); Pil.cerrar(); Bar.cerrar(); DeleteFileW(file(L"abierto").c_str()); M.ruJ = M.ruC = 1; M.general(true); M.apply(); Rue.parar(); Pan.parar(); Bat.parar(); Cab.parar(M); tray(NIM_DELETE); saveCfg(); PostQuitMessage(0); return 0;
@@ -246,7 +250,7 @@ static void ponFlo(const char* k, bool on) { if (!Cfg.is_object()) return; if (!
 static void flotar() {
   if (!Pil.orden) Pil.orden = [](int q) { if (q == 1) open(Main); if (q == 2) ponFlo("bat", false); if (q == 3) sitio("bat", Pil.w); };
   bool b = flo("bat", false).get<bool>(), m = flo("menu", false).get<bool>(); float tr = 25; if (Cfg.contains("flo") && Cfg["flo"].is_object() && Cfg["flo"].contains("tb") && Cfg["flo"]["tb"].is_number()) tr = Cfg["flo"]["tb"].get<float>(); float f = 1 - std::clamp(tr, 0.f, 100.f) / 100;
-  if (b) { Pil.l = lasBat(); Pil.fondo = f; Pil.tam = std::clamp(num("bta", 100), 60.f, 160.f) / 100; Pil.vert = flo("bve", false).get<bool>(); Pil.fija = fijo("bat"); Pil.pintar(); if (!Pil.w) { POINT p{}; bool hay = sitio("bat", p); Pil.mostrar(HI, p.x, p.y, hay); } } else Pil.cerrar();
+  if (b) { Pil.l = lasBat(); Pil.fondo = f; Pil.tam = std::clamp(num("bta", 100), 60.f, 160.f) / 100; Pil.vert = flo("bve", false).get<bool>(); Pil.fija = fijo("bat"); Pil.vidrio = Cfg.contains("opt") && Cfg["opt"].is_object() && Cfg["opt"].value("tema", "") == "Cristal"; Pil.pintar(); if (!Pil.w) { POINT p{}; bool hay = sitio("bat", p); Pil.mostrar(HI, p.x, p.y, hay); } } else Pil.cerrar();
   { float tm = 35; if (Cfg.contains("flo") && Cfg["flo"].is_object() && Cfg["flo"].contains("tm") && Cfg["flo"]["tm"].is_number()) tm = Cfg["flo"]["tm"].get<float>(); MOp = 1 - std::clamp(tm, 0.f, 100.f) / 100 * .7f; aclarar(Mini.w, MOp); }
   if (m != FM) { FM = m; if (m) { if (!Mini.show) open(Mini); } else hide(Mini); } barra();
 }

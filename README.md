@@ -7,7 +7,7 @@
 **The audio mixer for people who are tired of Sonar.**<br>
 Each app on its own fader, each sound on the device you want. Any brand. Free.
 
-<img src="docs/b-version.svg" alt="version 0.9.3 beta"> <img src="docs/b-windows.svg" alt="Windows 11"> <img src="docs/b-dac.svg" alt="GameDAC Gen 2"> <img src="docs/b-update.svg" alt="updates inside the app"> <img src="docs/b-precio.svg" alt="free">
+<img src="docs/b-version.svg" alt="version 0.9.3 beta"> <img src="docs/b-windows.svg" alt="Windows 11"> <img src="docs/b-windows10.svg" alt="Windows 10: not tested yet"> <img src="docs/b-linux.svg" alt="Linux: not yet"> <img src="docs/b-dac.svg" alt="GameDAC Gen 2"> <img src="docs/b-update.svg" alt="updates inside the app"> <img src="docs/b-precio.svg" alt="free">
 
 <a href="../../releases/latest"><b>Download Re-Sonar 0.9.3</b></a>
 
@@ -43,7 +43,7 @@ Your whole mix in a small see-through panel. If you have several monitors, leave
 
 - **Three ways to open it:** the button in the app, the icon next to the Windows clock or `Ctrl+Alt+B`.
 - **It sets itself up.** The icon shows next to the clock from the start.
-- **Yours to adjust.** Choose its transparency, which channels show and whether it stays locked in place.
+- **Real glass.** The drop at the top of the panel sets how see-through it is, right there. You also choose which channels show and whether it stays locked in place.
 
 ## You like it see-through? There you go
 <img src="docs/cristal.png" alt="Glass theme: the wallpaper shows, blurred, behind the whole window" width="100%">
@@ -114,8 +114,9 @@ Each patch reaches you inside the app. The button shows up at the top, you click
 | | |
 |---|---|
 | **Windows 11** | Yes |
-| **Windows 10** | Not tested yet. If you try it, [tell me how it went](../../issues) |
-| **Linux and Mac** | No |
+| **Windows 10** | It has code for it, but nobody has tested it yet. If you try it, [tell me how it went](../../issues) |
+| **Linux** | Not yet. It relies on Windows audio, the VB-Audio cables and WebView2 |
+| **Mac** | No |
 | **Sound devices** | Any that Windows recognizes: USB, Bluetooth, jack, HDMI or DAC |
 | **Battery** | Logitech PRO X 2 LIGHTSPEED, some Pulsar mice, Xbox controllers and Bluetooth devices whose battery shows in Windows |
 
@@ -138,7 +139,7 @@ From Windows Settings > Apps. The cables stay, in case another program uses them
 <details>
 <summary><b>For developers</b></summary>
 
-It's C++17 with the interface in HTML. The code is in [`src`](src) and [`ui`](ui), and `build.sh` creates the Windows `.exe` with MinGW. `instalador.sh` also needs `out/ruido.zip`, with the library built from [`ruido`](ruido). The images come from [`docs/diseno`](docs/diseno) and show the real interface with sample data.
+It's C++17 with the interface in HTML. The code is in [`src`](src) and [`ui`](ui), and `build.sh` creates the Windows `.exe` with MinGW. `instalador.sh` creates the installer. The noise library, built from [`ruido`](ruido), is already in `inst/ruido.zip`. The images come from [`docs/diseno`](docs/diseno) and show the real interface with sample data.
 </details>
 
 ## Support the project

@@ -21,13 +21,13 @@ struct Rueda {
   json estado() { return {{"t", "dacs"}, {"hay", (bool)hay}, {"gg", (bool)gg}, {"lat", (int)lat}, {"mic", (int)mic}, {"gan", (int)gan}, {"tras", (int)tras}, {"bri", (int)bri}, {"apag", (int)apag}, {"modo", (int)modo}, {"vol", (int)vol}, {"j", (int)juego}, {"c", (int)chat}}; }
   bool pendiente(BYTE op) { std::lock_guard<std::mutex> k(mq); for (auto& c : cola) if (c[1] == op) return true; return false; }
   bool entender(const BYTE* b, int n) {
-    if (n < 4) return false; ULONGLONG t = GetTickCount64();
+    if (n < 4) return false; ULONGLONG t = GetTickCount64(); if (b[0] == 7) resp = true;   // si avisa es que esta vivo
     if (b[0] == 7 && b[1] == 0x25) { vol = aPor(b[2]); modo = 0; tVol = t; cam++; return true; }
     if (b[0] == 7 && b[1] == 0x45) { if (b[2] > 100 || b[3] > 100) return false; juego = b[2]; chat = b[3]; modo = 1; tMix = t; cam++; return true; }
     if (b[0] == 7) { for (auto& x : lista()) if (b[1] == x.op) { pone(this->*x.v, b[2], x.a, x.b); return true; } return false; }
     if (b[0] == 6 && b[1] == LEE && n >= 19) {
       resp = true; if (b[3] <= 56 && vol != aPor(b[3])) { vol = aPor(b[3]); cam++; } if (!pendiente(GAN)) pone(gan, b[4], 1, 2); if (!pendiente(MIC)) pone(mic, b[17], 1, 10); if (!pendiente(LAT)) pone(lat, b[18], 0, 3);
-      if (n >= 22) { if (!pendiente(TRAS)) pone(tras, b[19], 1, 2); if (mix && b[20] <= 100 && b[21] <= 100 && std::max(b[20], b[21]) >= 90 && (juego != b[20] || chat != b[21])) { juego = b[20]; chat = b[21]; cam++; } } return true;
+      if (n >= 22) { if (!pendiente(TRAS)) pone(tras, b[19], 1, 2); if (mix && b[20] <= 100 && b[21] <= 100 && std::max(b[20], b[21]) == 100 && b[19] >= 1 && b[19] <= 2 && (juego != b[20] || chat != b[21])) { juego = b[20]; chat = b[21]; cam++; } } return true;
     }
     if (b[0] == 6 && b[1] == LEEP) { if (!pendiente(APAG)) pone(apag, b[2], 0, 6); if (!pendiente(BRI)) pone(bri, b[3], 1, 10); return true; } return false;
   }
@@ -49,7 +49,7 @@ struct Rueda {
   static void cerrar(std::vector<std::unique_ptr<Lado>>& v) { for (auto& l : v) { DWORD n; if (l->espera) { CancelIoEx(l->f, &l->o); GetOverlappedResult(l->f, &l->o, &n, TRUE); } CloseHandle(l->f); CloseHandle(l->o.hEvent); } v.clear(); }
   void olvida() { bool c = hay; hay = false; juego = chat = 100; vol = lat = mic = gan = tras = bri = apag = modo = -1; { std::lock_guard<std::mutex> k(mq); cola.clear(); } if (c) cam++; }
   void correr() {
-    std::vector<std::unique_ptr<Lado>> v; bool puesto = false, falto = false; ULONGLONG busca = 0, tGG = 0, tEsc = 0, listo = 0, tLee = 0, antes = GetTickCount64(), tRes = 0; int visto = 0, intentos = 0, avisos = 0; bool mudoD = true;
+    std::vector<std::unique_ptr<Lado>> v; bool puesto = false, falto = false; ULONGLONG busca = 0, tGG = 0, tEsc = 0, listo = 0, tLee = 0, antes = GetTickCount64(), tRes = 0; int visto = 0, intentos = 0, avisos = 0, fallas = 0; bool mudoD = true;
     while (!fin) {
       ULONGLONG t = GetTickCount64(); if (t >= tGG) { tGG = t + 2000; bool g = Dac::hayGG(); if (g != gg) { gg = g; cam++; } }
       if (!usa || gg) { if (!v.empty()) { cerrar(v); logf("dac: lo suelto%s", gg ? ", SteelSeries GG esta abierto" : ""); } puesto = false; olvida(); for (int i = 0; i < 10 && !fin; i++) Sleep(100); continue; }
@@ -63,10 +63,10 @@ struct Rueda {
         // El DAC puede despertar despues que Re-Sonar, o reiniciarse solo. Se le pregunta siempre: si deja de contestar y vuelve, se activa el ChatMix otra vez.
         // La misma respuesta trae la posicion de la rueda, asi que un aviso perdido se corrige en segundos
         if (t - antes > 5000) { mudoD = true; resp = false; tLee = 0; intentos = 0; tRes = t; logf("dac: la PC estuvo dormida, lo reviso"); }
-        if (resp) { tRes = t; if (mudoD) { mudoD = false; if (mix) { encola({6, ICO, 1}); encola({6, MEZ, 1}); } if (intentos > 1) logf("dac: ya contesta%s", mix ? ", ChatMix puesto otra vez" : ""); } intentos = 0; resp = false; }
-        else if (!mudoD && t - tRes > 13000) { mudoD = true; intentos = 1; logf("dac: dejo de contestar"); }
-        if (t >= tLee) { if (mudoD) intentos++; tLee = t + (mudoD && intentos < 5 ? 2000 : 4000); encola({6, LEE}); if (mudoD) encola({6, LEEP}); if (mudoD && intentos == 5) logf("dac: no contesta, sigo intentando"); }
-        if (t - tEsc >= 60) { std::vector<BYTE> d; { std::lock_guard<std::mutex> k(mq); if (!cola.empty()) { d = cola.front(); cola.erase(cola.begin()); } } if (!d.empty()) { bool ok = manda(v, d); tEsc = GetTickCount64(); if (!ok) logf("dac: orden %02x rechazada", d[1]); } }
+        if (resp) { tRes = t; fallas = 0; if (mudoD) { mudoD = false; if (mix) { encola({6, ICO, 1}); encola({6, MEZ, 1}); } if (intentos > 1) logf("dac: ya contesta%s", mix ? ", ChatMix puesto" : ""); } intentos = 0; resp = false; }
+        // Una respuesta perdida no es una desconexion: hacen falta cuatro seguidas
+        if (t >= tLee) { if (mudoD) intentos++; else if (t - tRes > 21000 && ++fallas >= 4) { mudoD = true; intentos = 1; logf("dac: dejo de contestar"); } tLee = t + (mudoD ? intentos < 5 ? 2000 : 8000 : 20000); encola({6, LEE}); if (mudoD) encola({6, LEEP}); if (mudoD && intentos == 5) logf("dac: no contesta, sigo intentando"); }
+        if (t - tEsc >= 60) { std::vector<BYTE> d; { std::lock_guard<std::mutex> k(mq); if (!cola.empty()) { d = cola.front(); cola.erase(cola.begin()); } } if (!d.empty()) { if (d[1] == LEE || d[1] == LEEP) { Dac::pausa = GetTickCount64() + 170; Sleep(40); } bool ok = manda(v, d); tEsc = GetTickCount64(); if (!ok) logf("dac: orden %02x rechazada", d[1]); } }
       }
       antes = t; bool mal = false; std::vector<HANDLE> e; for (auto& l : v) if (l->in) { if (!l->espera) { ResetEvent(l->o.hEvent); if (ReadFile(l->f, l->b, l->in, 0, &l->o) || GetLastError() == ERROR_IO_PENDING) l->espera = true; else mal = true; } e.push_back(l->o.hEvent); }
       if (e.empty()) Sleep(25);

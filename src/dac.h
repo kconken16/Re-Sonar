@@ -39,6 +39,7 @@ struct Datos { struct Barra { string ic; int v; float n; bool m; string id; }; s
 typedef std::array<BYTE, 1024> Cuadro;   // 1 bit por punto, por filas, bit alto a la izquierda
 
 struct Dac {
+  static inline std::atomic<ULONGLONG> pausa{0};   // mientras se le pregunta algo al aparato la pantalla espera: si no, la respuesta llega mezclada con el dibujo
   std::mutex m; Datos dat; json cfg = json::object(), iconos = json::object(); std::vector<Cuadro> img; std::vector<int> dur; std::atomic<bool> fin{false}, viva{false}, ver{false}; std::atomic<int> estado{0}; std::map<string, Cuadro> previa; std::thread h;   // estado: 0 no hay, 1 bien, 2 GG abierto
   static const char* const* nombresP() { static const char* N[] = {"mezcla", "micro", "cancion", "vis", "todo", "chatmix", "radar", "vu", "pc", "estrellas", "hora", "bateria", "texto", "imagen", nullptr}; return N; }
   static wstring ruta(const wchar_t* n) { return Dir + L"\\" + n; }
@@ -145,7 +146,7 @@ struct Dac {
   void correr() {
     RoInitialize(RO_INIT_MULTITHREADED); Cancion can; Cuadro ultimo{}; bool puesto = false; ULONGLONG busca = 0, tCan = 0, tPrev = 0, t0 = GetTickCount64(); static const int DX[8] = {0, 1, 1, 0, -1, -1, 0, 0}, DY[8] = {0, 0, 1, 1, 1, 0, -1, 0};
     while (!fin) {
-      ULONGLONG now = GetTickCount64(); double t = (now - t0) / 1000.; json c, ic; Datos d; { std::lock_guard<std::mutex> k(m); c = cfg; ic = iconos; d = dat; } bool on = c.value("on", false), v = ver;
+      ULONGLONG now = GetTickCount64(); if (now < pausa) { Sleep(6); continue; } double t = (now - t0) / 1000.; json c, ic; Datos d; { std::lock_guard<std::mutex> k(m); c = cfg; ic = iconos; d = dat; } bool on = c.value("on", false), v = ver;
       if ((on || v) && (now >= busca)) { busca = now + 3000; if (hid == INVALID_HANDLE_VALUE) abrir(); estado = hid == INVALID_HANDLE_VALUE ? 0 : hayGG() ? 2 : 1; }
       if (!on && !v) { if (puesto) { devolver(); puesto = false; } cerrar(); estado = 0; busca = 0; Sleep(150); continue; }
       string id = c.value("cur", "mezcla"); std::vector<string> ro; if (c.value("rotar", false) && c.contains("rota") && c["rota"].is_array()) for (auto& x : c["rota"]) if (x.is_string()) ro.push_back(x); if (ro.size() > 1 && !v) id = ro[(size_t)(t / std::clamp(c.value("cada", 8), 3, 600)) % ro.size()];

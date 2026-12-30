@@ -2,17 +2,27 @@
 #pragma once
 #include "bateria.h"
 #include <windowsx.h>
+#include <dwmapi.h>
 #include <functional>
+// Mueve una ventana pegada al mouse hasta que se suelta. DwmFlush espera al siguiente cuadro: a 270 Hz son 270 pasos por segundo.
+// Los temporizadores (medidores, dispositivos) esperan: compartian hilo con el arrastre y le robaban cuadros
+static bool deslizar(HWND h) {
+  POINT o, c; RECT r; if (!GetCursorPos(&o) || !GetWindowRect(h, &r)) return false; int b = GetSystemMetrics(SM_SWAPBUTTON) ? VK_RBUTTON : VK_LBUTTON; POINT u = o; bool movio = false; ULONGLONG t0 = GetTickCount64(); HMONITOR mo = MonitorFromWindow(h, MONITOR_DEFAULTTONEAREST); SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST);
+  while ((GetAsyncKeyState(b) & 0x8000) && IsWindow(h) && GetTickCount64() - t0 < 60000) {
+    MSG m; for (int i = 0; i < 12 && PeekMessageW(&m, 0, 0, 0, PM_REMOVE); i++) { if (m.message == WM_QUIT) { PostQuitMessage((int)m.wParam); SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL); return movio; } if (m.message == WM_TIMER || (m.hwnd == h && m.message >= WM_MOUSEFIRST && m.message <= WM_MOUSELAST)) continue; TranslateMessage(&m); DispatchMessageW(&m); }
+    if (GetCursorPos(&c) && (c.x != u.x || c.y != u.y)) { u = c; movio = true; SetWindowPos(h, 0, r.left + c.x - o.x, r.top + c.y - o.y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOOWNERZORDER); HMONITOR x = MonitorFromWindow(h, MONITOR_DEFAULTTONEAREST); if (x != mo) { mo = x; RECT q; GetWindowRect(h, &q); /* otra pantalla: puede cambiar de tamano, se vuelve a agarrar donde quedo */ o = c; r = q; } }
+    if (FAILED(DwmFlush())) Sleep(3); }
+  if (GetCursorPos(&c) && (c.x != u.x || c.y != u.y) && abs(c.x - u.x) < 200 && abs(c.y - u.y) < 200) { movio = true; SetWindowPos(h, 0, r.left + c.x - o.x, r.top + c.y - o.y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOOWNERZORDER); }
+  SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_NORMAL); return movio; }
 struct Pildora {
-  HWND w = nullptr; std::vector<Bateria::Item> l; float fondo = .75f, tam = 1; int dpi = 96; bool vert = false, fija = false, encima = false, mueve = false; POINT asa{};
+  HWND w = nullptr; std::vector<Bateria::Item> l; float fondo = .75f, tam = 1; int dpi = 96; bool vert = false, fija = false, vidrio = false, encima = false;
   std::function<void(int)> orden;   // 1 abrir, 2 cerrar, 3 se movio
   static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM a, LPARAM b) {
     Pildora* p = (Pildora*)GetWindowLongPtrW(h, GWLP_USERDATA); if (!p) return DefWindowProcW(h, m, a, b);
     switch (m) {
       case WM_MOUSEACTIVATE: return MA_NOACTIVATE; case WM_LBUTTONDBLCLK: p->orden(1); return 0;
-      case WM_LBUTTONDOWN: if (p->fija) return 0; { RECT r; GetCursorPos(&p->asa); GetWindowRect(h, &r); p->asa.x -= r.left; p->asa.y -= r.top; p->mueve = true; SetCapture(h); return 0; }
-      case WM_LBUTTONUP: if (p->mueve) ReleaseCapture(); return 0; case WM_CAPTURECHANGED: if (p->mueve) { p->mueve = false; p->orden(3); } return 0;
-      case WM_MOUSEMOVE: if (p->mueve) { POINT c; GetCursorPos(&c); SetWindowPos(h, 0, c.x - p->asa.x, c.y - p->asa.y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE); }
+      case WM_LBUTTONDOWN: if (!p->fija && deslizar(h)) p->orden(3); return 0;
+      case WM_MOUSEMOVE:
         if (!p->encima) { p->encima = true; TRACKMOUSEEVENT t{sizeof t, TME_LEAVE, h, 0}; TrackMouseEvent(&t); p->pintar(); } return 0; case WM_MOUSELEAVE: p->encima = false; p->pintar(); return 0;
       case WM_RBUTTONUP: { POINT q; GetCursorPos(&q); HMENU x = CreatePopupMenu(); AppendMenuW(x, 0, 1, tx(L"Abrir Re-Sonar", L"Open Re-Sonar")); AppendMenuW(x, 0, 2, tx(L"Cerrar bater\u00eda flotante", L"Close floating battery")); SetForegroundWindow(h); int c = TrackPopupMenu(x, TPM_RETURNCMD | TPM_RIGHTBUTTON, q.x, q.y, 0, h, 0); DestroyMenu(x); if (c) p->orden(c); return 0; }
       case WM_DPICHANGED: { p->dpi = LOWORD(a); RECT* r = (RECT*)b; SetWindowPos(h, 0, r->left, r->top, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE); p->pintar(); return 0; }
@@ -39,9 +49,9 @@ struct Pildora {
     if (!w) return; using namespace Gdiplus; const float M = 14, PASO = 112; int n = std::max(1, (int)l.size()); bool ve = vert && n > 1; const float H = ve ? 8 + 52.f * n : 64; float W = l.empty() ? 170 : ve ? 8 + PASO : 8 + PASO * n, e = dpi / 96.f * tam; int pw = (int)ceilf((W + M * 2) * e), ph = (int)ceilf((H + M * 2) * e);
     BITMAPINFO bi{}; bi.bmiHeader = {sizeof(BITMAPINFOHEADER), pw, -ph, 1, 32, BI_RGB}; void* bits = nullptr; HDC s = GetDC(0), d = CreateCompatibleDC(s); HBITMAP hb = CreateDIBSection(s, &bi, DIB_RGB_COLORS, &bits, 0, 0); HGDIOBJ ant = SelectObject(d, hb);
     if (bits) {
-      Bitmap bm(pw, ph, pw * 4, PixelFormat32bppPARGB, (BYTE*)bits); Graphics g(&bm); g.SetSmoothingMode(SmoothingModeAntiAlias); g.SetPixelOffsetMode(PixelOffsetModeHalf); g.SetTextRenderingHint(TextRenderingHintAntiAlias); g.Clear(Color(0, 0, 0, 0)); g.ScaleTransform(e, e); float f = encima ? std::max(fondo, .92f) : fondo;
+      Bitmap bm(pw, ph, pw * 4, PixelFormat32bppPARGB, (BYTE*)bits); Graphics g(&bm); g.SetSmoothingMode(SmoothingModeAntiAlias); g.SetPixelOffsetMode(PixelOffsetModeHalf); g.SetTextRenderingHint(TextRenderingHintAntiAlias); g.Clear(Color(0, 0, 0, 0)); g.ScaleTransform(e, e); float f = vidrio ? fondo * .8f : encima ? std::max(fondo, .92f) : fondo;
       for (int i = 7; i > 0; i--) { GraphicsPath p; redondo(p, M - i * 1.6f, M - i * 1.6f + 3, W + i * 3.2f, H + i * 3.2f, 32 + i * 1.6f - .1f); SolidBrush b(Color((BYTE)(11 * f), 0, 0, 0)); g.FillPath(&b, &p); }
-      GraphicsPath p; redondo(p, M, M, W, H, 31.9f); BYTE a = (BYTE)std::max(3.f, 246 * f); g.SetCompositingMode(CompositingModeSourceCopy); { LinearGradientBrush b(PointF(0, M - 1), PointF(0, M + H + 1), Color(a, 32, 32, 35), Color(a, 10, 10, 12)); g.FillPath(&b, &p); } g.SetCompositingMode(CompositingModeSourceOver); { Pen q(Color((BYTE)(14 + 24 * f), 255, 255, 255), 1); g.DrawPath(&q, &p); }
+      GraphicsPath p; redondo(p, M, M, W, H, 31.9f); BYTE a = (BYTE)std::max(3.f, 246 * f); g.SetCompositingMode(CompositingModeSourceCopy); { LinearGradientBrush b(PointF(0, M - 1), PointF(0, M + H + 1), Color(a, 32, 32, 35), Color(a, 10, 10, 12)); g.FillPath(&b, &p); } g.SetCompositingMode(CompositingModeSourceOver); if (vidrio) { /* luz arriba, canto brillante y un reflejo abajo */ LinearGradientBrush b(PointF(0, M - 1), PointF(0, M + H + 1), Color(86, 255, 255, 255), Color(14, 255, 255, 255)); Color cs[4] = {Color(92, 255, 255, 255), Color(30, 255, 255, 255), Color(8, 255, 255, 255), Color(34, 255, 255, 255)}; REAL ps[4] = {0, .42f, .7f, 1}; b.SetInterpolationColors(cs, ps, 4); g.FillPath(&b, &p); LinearGradientBrush bo(PointF(0, M - 1), PointF(0, M + H + 1), Color(210, 255, 255, 255), Color(60, 255, 255, 255)); Pen q(&bo, 1.4f); g.DrawPath(&q, &p); } else { Pen q(Color((BYTE)(14 + 24 * f), 255, 255, 255), 1); g.DrawPath(&q, &p); }
       auto& lf = Dac::letras(); FontFamily fam; int k = 0; bool propia = lf.GetFamilyCount() && lf.GetFamilies(1, &fam, &k) == Ok && k; FontFamily seg(L"Segoe UI"); auto texto = [&](const wstring& t, float x, float cy, float px, BYTE al) { GraphicsPath q(FillModeWinding); q.AddString(t.c_str(), -1, propia ? &fam : &seg, propia ? FontStyleRegular : FontStyleBold, px, PointF(0, 0), StringFormat::GenericTypographic()); RectF r; q.GetBounds(&r); Matrix m; m.Translate(x - r.X, cy - r.Y - r.Height / 2); q.Transform(&m); Pen so(Color((BYTE)(90 * (1 - f)), 0, 0, 0), 3); so.SetLineJoin(LineJoinRound); if (f < .9f) g.DrawPath(&so, &q); SolidBrush b(Color(al, 255, 255, 255)); g.FillPath(&b, &q); return r.Width; };
       if (l.empty()) texto(tx(L"Sin aparatos", L"No devices"), M + 30, M + H / 2, 17, 220);
       for (size_t i = 0; i < l.size(); i++) {
