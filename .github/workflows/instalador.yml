@@ -20,7 +20,7 @@ jobs:
       - name: Pegar al release
         run: |
           v="${ETIQUETA#v}"; n="Instalar.Re-Sonar.${v%%-*}.exe"
-          cp "out/Instalar Re-Sonar.exe" "$n"; sha256sum "$n"
+          cp out/Instalar\ Re-Sonar\ *.exe "$n"; sha256sum "$n"
           gh release upload "$ETIQUETA" "$n" --clobber
         env:
           GH_TOKEN: ${{ github.token }}
