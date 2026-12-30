@@ -11,7 +11,8 @@ Cada app con su barra y cada sonido por el aparato que quieras. De cualquier mar
 
 <a href="../../releases/latest"><b>Descargar Re-Sonar 0.9.3</b></a>
 
-<!--VIDEO-->
+<a href="docs/video-es.mp4"><img src="docs/portada-es.png" alt="Ver el video" width="100%"></a>
+
 </div>
 
 > [!WARNING]
@@ -54,6 +55,10 @@ También está Grafito, un gris oscuro entre los dos.
 
 ## Tu GameDAC Gen 2, con vida
 <img src="docs/dac-es.gif" alt="Las pantallas que Re-Sonar dibuja en el GameDAC Gen 2 de SteelSeries" width="100%">
+
+Y este es el de verdad, con un GIF puesto desde Re-Sonar:
+
+<img src="docs/dac-real.gif" alt="Un GameDAC Gen 2 real sobre una mesa, con una imagen puesta por Re-Sonar en su pantalla" width="100%">
 
 - **Catorce pantallas:** tu mezcla, la canción que suena, radar, agujas, hora, baterías, tu PC, tu propia imagen o GIF, y más.
 - **La rueda:** ChatMix con el canal que elijas. Si no tienes los audífonos en el DAC, puede mover tu mezcla o el volumen general.

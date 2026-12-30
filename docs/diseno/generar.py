@@ -46,6 +46,7 @@ def bateria(x):
 def cristal(x): return fondo(SOL) + f'''<div class="w g" style="left:-96px;top:72px;width:1050px">{img('dac', x)}</div><h2 style="left:1004px;top:104px;font-size:84px">{x['cris']}</h2><p style="left:1008px;top:296px;width:520px">{x['crisp']}</p>'''
 def oled(x): return f'''<style>body{{background:#000}}</style><h2 style="left:66px;top:104px">{x['oled']}</h2><p style="left:72px;top:{320 if '<br>' in x['oled'] else 226}px;width:480px;color:#b9bac0">{x['oledp']}</p><div class="w" style="left:620px;top:90px;width:1120px;box-shadow:0 0 0 1.5px #2b2c30">{img('mezcla-OLED', x)}</div>'''
 def update(x): return f'''<style>body{{background:#6a35ff}}</style><h2 style="left:66px;top:96px;font-size:112px">{x['upd']}</h2><p style="left:74px;top:334px;width:500px">{x['updp']}</p><div class="w g" style="left:650px;top:96px;width:1560px;height:700px;background:#1c0b52"><div style="margin-left:-560px;width:1560px">{img('update', x)}</div></div>'''
+def portada(x): return f'''<style>body{{{'background:#000'}}}.k{{position:absolute;inset:0;display:grid;place-content:center;justify-items:center}}</style><div style="position:absolute;inset:0;background:{SOL}"></div><div class="w g" style="left:150px;top:90px;width:1300px">{img('mezcla-Cristal', x)}</div><div class="k" style="background:#0a021599"><svg width="230" height="230" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#fff"/><path d="M41 31l32 19l-32 19z" fill="#12041f" stroke="#12041f" stroke-width="5" stroke-linejoin="round"/></svg><div style="font:700 76px/1.1 Q;letter-spacing:-.045em;margin-top:34px">{x['adios'].replace('<br>', ' ')}</div></div>'''
 def insignia(a, b):
     w1, w2 = int(len(a) * 7.4 + 22), int(len(b) * 7.6 + 22); w = w1 + w2; t = lambda x, s, c: f'<text x="{x}" y="19.5" text-anchor="middle" font-family="Segoe UI,Helvetica,Arial,sans-serif" font-size="13" font-weight="600" fill="{c}">{s}</text>'
     return f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="30" role="img" aria-label="{a}: {b}"><clipPath id="c"><rect width="{w}" height="30" rx="8"/></clipPath><g clip-path="url(#c)"><path d="M0 0h{w1}v30H0z" fill="#1c0a22"/><path d="M{w1} 0h{w2}v30h-{w2}z" fill="#e8437f"/></g>{t(w1 / 2, a, "#fff")}{t(w1 + w2 / 2, b, "#fff")}</svg>'
@@ -67,7 +68,7 @@ if __name__ == '__main__':
     with sync_playwright() as pw:
         b = pw.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox', '--allow-file-access-from-files']); p = b.new_page()
         for S, x in X.items():
-            for f, w, h in ((banner, 1600, 800), (social, 1280, 640), (descarga, 1600, 500), (adios, 1600, 540), (menu, 1600, 1060), (efectos, 1600, 760), (microfono, 1600, 760), (bateria, 1600, 540), (cristal, 1600, 740), (oled, 1600, 760), (update, 1600, 620)):
+            for f, w, h in ((banner, 1600, 800), (social, 1280, 640), (descarga, 1600, 500), (adios, 1600, 540), (menu, 1600, 1060), (efectos, 1600, 760), (microfono, 1600, 760), (bateria, 1600, 540), (cristal, 1600, 740), (oled, 1600, 760), (update, 1600, 620), (portada, 1600, 760)):
                 if hacer(f.__name__): foto(p, f(x), w, h, f'{DOC}/{f.__name__}{S}.png')
             if hacer('insignias'):
                 for k, (q, v) in zip(('version', 'windows', 'dac', 'update', 'precio'), x['ins']): open(f'{DOC}/b-{k}{S}.svg', 'w', encoding='utf8').write(insignia(q, v))

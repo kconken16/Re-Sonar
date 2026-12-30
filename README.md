@@ -11,7 +11,8 @@ Each app on its own fader, each sound on the device you want. Any brand. Free.
 
 <a href="../../releases/latest"><b>Download Re-Sonar 0.9.3</b></a>
 
-<!--VIDEO-->
+<a href="docs/video.mp4"><img src="docs/portada.png" alt="Watch the video" width="100%"></a>
+
 </div>
 
 > [!WARNING]
@@ -54,6 +55,10 @@ There's also Graphite, a dark gray in between.
 
 ## Your GameDAC Gen 2, alive
 <img src="docs/dac.gif" alt="The screens Re-Sonar draws on the SteelSeries GameDAC Gen 2" width="100%">
+
+This is the real one, showing a GIF from Re-Sonar:
+
+<img src="docs/dac-real.gif" alt="A real GameDAC Gen 2 on a desk, with an image sent by Re-Sonar on its screen" width="100%">
 
 - **Fourteen screens:** your mix, the song playing, radar, needles, time, batteries, your PC, your own image or GIF, and more.
 - **The wheel:** ChatMix with the channel you choose. If your headset isn't plugged into the DAC, it can move your mix or the master volume.
