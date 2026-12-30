@@ -11,7 +11,7 @@ Each app on its own fader, each sound on the device you want. Any brand. Free.
 
 <a href="../../releases/latest"><b>Download Re-Sonar 0.9.3</b></a>
 
-<a href="docs/video.mp4"><img src="docs/portada.png" alt="Watch the video" width="100%"></a>
+https://github.com/user-attachments/assets/e1303fa7-9ef0-4597-89c1-b41bbc7b5712
 
 </div>
 

@@ -11,7 +11,7 @@ Cada app con su barra y cada sonido por el aparato que quieras. De cualquier mar
 
 <a href="../../releases/latest"><b>Descargar Re-Sonar 0.9.3</b></a>
 
-<a href="docs/video-es.mp4"><img src="docs/portada-es.png" alt="Ver el video" width="100%"></a>
+https://github.com/user-attachments/assets/85768205-0911-4d9a-b77c-c8066b2fdb3c
 
 </div>
 
