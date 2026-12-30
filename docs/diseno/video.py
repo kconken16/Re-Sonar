@@ -57,53 +57,71 @@ def sonido(sal):
     def plato(d=.06): t = e(d); r = rg.normal(size=len(t)); return (r - paso(r, 5)) * np.exp(-t * 90)
     def palma(d=.22): t = e(d); r = rg.normal(size=len(t)); return (paso(r, 3) - paso(r, 30)) * np.exp(-t * 22)
     def nota(f, d, br=5): t = e(d); return sum(np.sin(2 * np.pi * f * h * t) / h for h in (1, 2, 3)) * np.exp(-t * br) * np.minimum(1, t * 400)
-    # inicio: zumbido apagado y patada
-    t = e(1.95); pon(0, np.sin(2 * np.pi * 55 * t) * .12 * np.minimum(1, t) + np.sin(2 * np.pi * 58 * t) * .08, 1); pon(1.45, aire(.55), .55, -.4); pon(2.0, boom(1.4), .95); pon(2.0, bombo(.5, 52, 220), 1); pon(2.05, aire(.6, False), .5, .6)
-    for i, b in enumerate((2.75, 3.5, 4.25)): pon(b, bombo(.45), 1.05); pon(b, nota([110, 138.6, 164.8][i] * 2, .5, 6), .16); pon(b, palma(), .3)
-    # dembow a 120: bombo en cada tiempo, caja en 3-6-11-14 de 16, bajo 808 que resbala y melodia corta
-    def caja(d=.2): t = e(d); r = rg.normal(size=len(t)); return (paso(r, 2) - paso(r, 18)) * np.exp(-t * 26) * .9 + np.sin(2 * np.pi * (185 * t + 60 / 40 * (1 - np.exp(-40 * t)))) * np.exp(-t * 24) * .8
-    def rim(d=.07): t = e(d); return np.sin(2 * np.pi * 1700 * t) * np.exp(-t * 80) + .4 * rg.normal(size=len(t)) * np.exp(-t * 150)
-    def ocho(f, d, f2=None): t = e(d); fr = np.linspace(f, f2 or f, len(t)); return np.tanh(2.6 * np.sin(2 * np.pi * np.cumsum(fr) / R + 1.2 * np.exp(-t * 30)) * np.exp(-t * 2.2)) * np.minimum(1, t * 200) * np.minimum(1, (d - t) * 60)
-    def pluma(f, d=.32): t = e(d); return (np.sin(2 * np.pi * f * t + 2.4 * np.exp(-t * 18) * np.sin(2 * np.pi * f * 2 * t)) + .3 * np.sin(2 * np.pi * f * 4 * t) * np.exp(-t * 20)) * np.exp(-t * 9) * np.minimum(1, t * 600)
-    def coro(fs, d): t = e(d); return sum(np.sin(2 * np.pi * f * (1 + q) * t + h) for f in fs for q, h in ((-.004, 0), (.004, 2), (0, 4))) / 9 * np.minimum(1, t * 3) * np.minimum(1, (d - t) * 3)
-    A = 440; nt = lambda n: A * 2 ** (n / 12); BAJ = [-36, -36, -40, -38]; ACO = [(-12, -9, -5), (-12, -9, -5), (-16, -12, -9), (-14, -10, -7)]; MEL = [0, None, 3, None, None, 7, None, 5, None, 3, None, None, 0, None, -2, None]
-    b0, b1, c = ST[2], ST[11], 0; mel = np.zeros((N, 2)); gr = np.zeros((N, 2))
-    while b0 + c * 2 < b1 + .4:
-        o = b0 + c * 2; ultimo = o + 2 > b1 - .1
+    # Musica de trailer a 120, en re menor: metales graves, cuerdas en tension, tambores grandes. Crece por capas y se corta en seco
+    nt = lambda n: 73.416 * 2 ** (n / 12)   # 0 = re2
+    def sierra(f, d, arm, brillo, det=.004): t = e(d); return sum(np.sin(2 * np.pi * f * (1 + q) * h * t + h * o) / h * np.exp(-h * f / brillo) for h in range(1, arm + 1) for q, o in ((-det, 0), (det * .8, 1.3), (0, 2.6))) / 3
+    def metal(n, d=2.4, v=1): t = e(d); s = sum(sierra(nt(k), d, 22, b) * a for k, b, a in ((n - 12, 700, 1), (n, 1300, .8), (n + 7, 1300, .45), (n + 12, 1700, .3))); return np.tanh(2.4 * v * s * np.minimum(1, t * 22) * (np.exp(-t * 1.25) + .25 * np.exp(-t * .5))) * np.minimum(1, (d - t) * 5)
+    def cuerda(n, d=.2, br=2600): t = e(d); return sierra(nt(n), d, 14, br, .006) * np.exp(-t * 11) * np.minimum(1, t * 260)
+    def taiko(d=1.0, f=62): t = e(d); return np.tanh(1.7 * np.sin(2 * np.pi * (f * t + 70 / 22 * (1 - np.exp(-22 * t)))) * np.exp(-t * 4.6)) + paso(rg.normal(size=len(t)), 12) * np.exp(-t * 38) * 1.4
+    def caja(d=.34): t = e(d); r = rg.normal(size=len(t)); return (r - paso(r, 22)) * np.exp(-t * 17) * .55 + np.sin(2 * np.pi * (172 * t + 80 / 45 * (1 - np.exp(-45 * t)))) * np.exp(-t * 17)
+    def sub(n, d): t = e(d); return np.tanh(2 * np.sin(2 * np.pi * nt(n) * t + 1.5 * np.exp(-t * 26)) * np.exp(-t * 1.5)) * np.minimum(1, t * 200) * np.minimum(1, (d - t) * 30)
+    def coro(ns, d): t = e(d); return sum(sierra(nt(n), d, 6, 1500, .007) for n in ns) / len(ns) * np.minimum(1, t * 2.2) * np.minimum(1, (d - t) * 2.2)
+    # sala grande: cola de ruido que se apaga
+    def sala(x, seg=2.6): n = int(seg * R); t = np.arange(n) / R; o = np.zeros_like(x); L2 = 1 << int(np.ceil(np.log2(len(x) + n))); return np.stack([np.fft.irfft(np.fft.rfft(x[:, c], L2) * np.fft.rfft(paso(rg.normal(size=n), 5) * np.exp(-t * 2.5) * np.minimum(1, t * 90), L2), L2)[:len(x)] for c in (0, 1)], 1) * .02
+    # ecualizar: puntos (frecuencia, dB) unidos en escala musical
+    def eq(x, P): L2 = 1 << int(np.ceil(np.log2(len(x)))); q = np.fft.rfftfreq(L2, 1 / R); g = 10 ** (np.interp(np.log2(np.maximum(q, 1)), [np.log2(a) for a, _ in P], [b for _, b in P]) / 20); return np.stack([np.fft.irfft(np.fft.rfft(x[:, c], L2) * g, L2)[:len(x)] for c in (0, 1)], 1)
+    seco, mus = np.zeros((N, 2)), np.zeros((N, 2)); b0, b1 = ST[2], ST[12]
+    # inicio: nota grave que crece, un latido y la patada
+    t = e(1.95); pon(0, (np.sin(2 * np.pi * nt(-12) * t) + .6 * np.sin(2 * np.pi * nt(-12) * 1.012 * t)) * .22 * (t / 1.95) ** 1.3); pon(0, coro([0, 1], 1.95), .16 * 1.2, 0, mus)
+    for q, v in ((.35, .35), (.6, .22), (1.2, .5), (1.45, .32)): pon(q, taiko(.7, 48), v)
+    pon(1.45, aire(.55), .6, -.4); pon(2.0, boom(1.5), 1); pon(2.0, metal(0, 1.0), .75, 0, mus); pon(2.0, taiko(), .9); pon(2.05, aire(.6, False), .4, .6)
+    for q in range(3): pon(ST[1] + q * .75, taiko(.8, 56), 1.05, 0, seco); pon(ST[1] + q * .75, metal([0, 3, 7][q], .74), .6, 0, mus); pon(ST[1] + q * .75, caja(), .4, 0, seco)
+    pon(ST[2] - .5, aire(.5), .5)
+    ACO = [(0, (12, 15, 19)), (-4, (8, 15, 20)), (3, (10, 15, 19)), (-2, (10, 14, 17))]; OST = [0, 0, 7, 0, 3, 0, 7, 8, 0, 0, 7, 0, 10, 8, 7, 3]
+    c = 0
+    while b0 + c * 2 < b1:
+        o = b0 + c * 2; ra, ac = ACO[c % 4]; f = min(1, .5 + c * .06)   # f: cuanta fuerza lleva
+        pon(o, coro([n + 12 for n in ac], 2.1), .2 * f + .05 * (c > 6), -.25, mus); pon(o, coro(ac, 2.1), .24 * f, .25, mus)
         for q in range(16):
             tt = o + q * .125
-            if tt >= ST[13] - .02 or (ultimo and tt >= b1): break
-            if q % 4 == 0: pon(tt, bombo(.34, 48, 190), .95, 0, mt)
-            if q in (3, 6, 11, 14): pon(tt, caja(), .62, 0, mt); pon(tt, rim(), .16, .4, mt)
-            if q % 2 == 0: pon(tt, plato(.03), .13, .35 if q % 4 else -.35, mt)
-            if c % 2 and q in (13, 15): pon(tt, plato(.03), .12, .1, mt)
-            n = MEL[q]
-            if n is not None and c >= 1: pon(tt, pluma(nt(n + (12 if c % 4 == 3 and q > 8 else 0) + [0, 0, -4, -2][c % 4] * (q < 8))), .15, .45 * np.sin(q), mel)
-        w = BAJ[c % 4]
-        if o < b1 - .1: pon(o, ocho(nt(w), .7), .5, 0, gr); pon(o + .75, ocho(nt(w), .55), .42, 0, gr); pon(o + 1.375, ocho(nt(w + 12), .55, nt(w)), .4, 0, gr); pon(o, coro([nt(z) for z in ACO[c % 4]], 2.0), .2, 0, gr)
+            if tt >= b1 - .01: break
+            n = OST[q]; n = n if ra == 0 else {0: ra, 3: ac[1] - 12, 7: ra + 7, 8: ra + 8 if ra < 0 else ra + 7, 10: ra + 12}[n]
+            pon(tt, cuerda(n + 12, .2, 2200 + 200 * c), (.36 if q % 4 == 0 else .22) * f, .5 if q % 2 else -.5, mus)
+            if c >= 4: pon(tt, cuerda(n + 24, .16, 3800), .13 * f, -.6 if q % 2 else .6, mus)
+            if q in (0, 6, 10) or (c >= 6 and q in (3, 14)): pon(tt, taiko(.9, 58 if q == 0 else 66), (.95 if q == 0 else .55) * f, 0, seco)
+            if q == 8 and c >= 1: pon(tt, caja(), .85 * f, 0, seco); pon(tt, palma(.3), .4 * f, 0, seco)
+            if c >= 3 and (q % 2 == 0): pon(tt, plato(.035), .1, .3 if q % 4 else -.3, seco)
+            if c >= 3 and c % 2 and q >= 13: [pon(tt + z * .0417, plato(.02), .1, .4 * (z - 1), seco) for z in range(3)]
+        pon(o, sub(ra - 12, .9), .55, 0, seco); pon(o + 1.25, sub(ra - 12, .7), .42, 0, seco)
+        if c % 2 == 0 or c >= 6: pon(o, metal(ra, 1.9), .4 * f, 0, mus)
         c += 1
-    eco = np.zeros_like(mel)
-    for q, (dl, v) in enumerate(((.375, .42), (.75, .22), (1.125, .1))): k = int(dl * R); eco[k:, q % 2] += mel[:-k, 0] * v; eco[k:, 1 - q % 2] += mel[:-k, 1] * v * .6
-    hu = np.ones(N)   # el bombo abre hueco: todo respira con el
-    for q in np.arange(b0, b1, .5): i = int(q * R); t = e(.3); hu[i:i + len(t)] = np.minimum(hu[i:i + len(t)], .35 + .65 * np.clip(t / .22, 0, 1))
-    i = int(b1 * R); t = e(.35); corte = np.ones(N); corte[i:] = 0; m += mt + (mel + eco) * hu[:, None] * corte[:, None] * .95 + gr * hu[:, None] * corte[:, None]
-    for q in range(2, 12): pon(ST[q] - .3, aire(.32), .3); pon(ST[q], bombo(.5, 48, 210), .6)
-    for i in range(4): pon(ST[3] + .05 + i * .3, ping([660, 784, 988, 1319][i], .5), .18, [-.6, -.2, .2, .6][i])
-    pon(ST[4] + .6, aire(.4), .3, .7); pon(ST[5] + 1.1, ping(1568, .8), .16); [pon(ST[6] + .3 + i * .44, ping([880, 988, 1175, 1319, 1568][i], .3), .14) for i in range(5)]
-    pon(ST[7], palma(), .5); pon(ST[8], boom(1.3), .55); pon(ST[8] + .35, bombo(.4), .7); pon(ST[8] + .85, palma(), .4)
-    t = e(2.1); an = np.sin(2 * np.pi * 1.146 * t); s = paso(rg.normal(size=len(t)), 14) * .5; i = int(ST[9] * R); m[i:i + len(t), 0] += s * (.5 - .5 * an) * .5; m[i:i + len(t), 1] += s * (.5 + .5 * an) * .5
-    pon(ST[10] + .95, aire(.25), .5); pon(ST[10] + 1.17, bombo(.6, 40, 200), .8); pon(ST[11] + .8, plato(.03), .7); pon(ST[11] + .85, aire(.4), .25); pon(ST[11] + 1.32, ping(1319, .7), .22); pon(ST[11] + 1.42, ping(1760, .8), .22)
-    pon(ST[12], boom(1.3), .85); pon(ST[12], bombo(.5), .9); pon(ST[12] + .4, bombo(.5, 44), .9); pon(ST[12] + .4, caja(), .5)
-    # final: los puntos aceleran y suben de tono, silencio, y el golpe
-    a0 = ST[13]; d = FIN - .38 - a0; t = e(d); k = t / d; f = 90 + 900 * k ** 3; ph = 2 * np.pi * np.cumsum(f) / R; s = (np.sin(ph) * .22 + .5 * paso(rg.normal(size=len(t)), 6) * k ** 2) * (.15 + .85 * k ** 1.6); g = np.sin(2 * np.pi * np.cumsum(.6 + 9 * k ** 2.5) / R); i = int(a0 * R); m[i:i + len(t), 0] += s * (.6 - .4 * g); m[i:i + len(t), 1] += s * (.6 + .4 * g)
+    # redoble que sube antes de despedir a Sonar
+    q = 0.
+    while q < 1.5: pon(b1 - 1.5 + q, taiko(.4, 70 + 40 * q), .2 + .45 * q, .4 * np.sin(q * 20), seco); q += .125 if q < .75 else .0625
+    pon(b1 - 1.6, aire(1.6), .55); i = int(b1 * R); seco[i:] = 0; mus[i:] = 0
+    hu = np.ones(N)
+    for q in np.arange(b0, b1, 2.): i = int(q * R); t = e(.4); hu[i:i + len(t)] = np.minimum(hu[i:i + len(t)], .45 + .55 * np.clip(t / .3, 0, 1))
+    mus = eq(mus, [(20, -40), (60, -16), (110, -6), (200, 0), (450, 6), (1000, 12), (2500, 17), (6000, 18), (12000, 8)]) * 1.5; seco = eq(seco, [(20, -14), (34, -4), (60, -3), (120, -2), (300, 1), (1500, 6), (4000, 9), (12000, 7)]) * 1.1
+    m = eq(m, [(20, -14), (34, -5), (60, -3), (150, 0), (600, 5), (2500, 9), (9000, 7)]); m += seco + mus * hu[:, None] + sala(mus + seco * .4)
+    m *= .62; base = m; m = np.zeros((N, 2)); pon.__defaults__ = (1, 0, m)
+    # golpes de cada escena
+    for q in range(2, 12): pon(ST[q] - .35, aire(.36), .3); pon(ST[q], taiko(1.1, 50), .55)
+    for q in range(4): pon(ST[3] + .05 + q * .3, taiko(.5, 80 + q * 14), .5, [-.6, -.2, .2, .6][q])
+    pon(ST[4] + .6, aire(.4), .3, .7); pon(ST[7], caja(), .5); pon(ST[8], boom(1.8), .8); pon(ST[8], metal(-4, 2.2), .55); pon(ST[8] + .35, taiko(), .7); pon(ST[8] + .85, taiko(.7, 70), .5)
+    t = e(2.1); an = np.sin(2 * np.pi * 1.146 * t); s = paso(rg.normal(size=len(t)), 14) * .5; i = int(ST[9] * R); m[i:i + len(t), 0] += s * (.5 - .5 * an) * .45; m[i:i + len(t), 1] += s * (.5 + .5 * an) * .45
+    pon(ST[10] + .95, aire(.25), .45); pon(ST[10] + 1.17, boom(1.0), .6); pon(ST[11] + .8, plato(.03), .7); pon(ST[11] + 1.32, ping(880, .7), .14)
+    pon(ST[12], coro([-12, 0, 7, 12], 1.75), .9); pon(ST[12], boom(1.7), 1.05); pon(ST[12], metal(0, 1.7), 1.3); pon(ST[12], taiko(1.2, 48), 1); pon(ST[12] + .4, taiko(1.2, 44), .9); pon(ST[12] + .4, metal(-5, 1.3), .7)
+    # final: los puntos aceleran y suben, silencio total, y el golpe
+    a0 = ST[13]; d = FIN - .38 - a0; t = e(d); k = t / d; f = nt(-12) * 2 ** (4.2 * k ** 2.2); ph = 2 * np.pi * np.cumsum(f) / R; s = (np.sin(ph) * .2 + np.sin(ph * 1.5) * .1 * k + .55 * paso(rg.normal(size=len(t)), 6) * k ** 2) * (.12 + .88 * k ** 1.7); g = np.sin(2 * np.pi * np.cumsum(.6 + 9 * k ** 2.5) / R); i = int(a0 * R); m[i:i + len(t), 0] += s * (.6 - .4 * g); m[i:i + len(t), 1] += s * (.6 + .4 * g); pon(a0, coro([0, 1, 7, 8], d) * k ** 1.5, .5)
     b = 0.
-    while b < d: pon(a0 + b, plato(.02), .3 * (.3 + b / d), np.sin(b * 9) * .7); pon(a0 + b, caja(.1), .1 + .3 * (b / d) ** 2); b += max(.03, .25 * (1 - b / d) ** 1.4)
-    calla = (int((FIN - .33) * R), int(FIN * R)); fin = m[calla[1]:].copy() * 0; m[calla[0]:] = 0
-    pon(FIN, boom(3.5), 1.3); pon(FIN, bombo(.7, 40, 260), 1.1); pon(FIN, aire(1.4, False), .4)
-    for q in range(5): pon(FIN + .3 + q * .42, ping(1180, 1.5), .17 * .55 ** q, [0, .6, -.6, .4, -.4][q])
-    for q, v in enumerate((0, .375, .75)): pon(FIN + 1.15 + v, caja() if q < 2 else bombo(.5, 50), .7)
-    pon(FIN + 1.15, bombo(.5, 50), .8); pon(FIN + 1.15, coro([nt(z) for z in (-24, -12, -9, -5)], 2.2), .22)
-    n = int(.6 * R); m[-n:] *= np.linspace(1, 0, n)[:, None]; m = np.tanh(m * 1.05); m *= .89 / np.abs(m).max()
+    while b < d: pon(a0 + b, taiko(.3, 60 + 60 * b / d), .15 + .5 * (b / d) ** 1.6, .5 * np.sin(b * 9)); b += max(.05, .5 * (1 - b / d) ** 1.1)
+    i = int(a0 * R); m[i:] *= 2.4; m = eq(m, [(20, -12), (34, -5), (60, -2), (150, 2), (500, 7), (1500, 10), (4000, 9), (12000, 6)]) * .8 + base; m[int((FIN - .33) * R):] = 0; z = np.zeros((N, 2))
+    pon(FIN, boom(3.5), 1.3, 0, z); pon(FIN, taiko(1.6, 42), 1.2, 0, z); pon(FIN, metal(0, 3.4, 1.3), 1.05, 0, z); pon(FIN, metal(12, 2.6), .4, 0, z); pon(FIN, aire(1.4, False), .4, 0, z); pon(FIN + .2, coro([12, 15, 19, 24], 3.0), .4, 0, z)
+    pon(FIN + 1.15, taiko(1.3, 46), 1, 0, z); pon(FIN + 1.15, caja(), .5, 0, z); pon(FIN + .3, ping(1174.7, 2), .1, .3, z); pon(FIN + 1.8, ping(1174.7, 1.8), .06, -.4, z)
+    z = .62 * eq(z, [(20, -12), (34, -4), (60, -2), (150, 0), (400, 5), (1200, 10), (3500, 14), (9000, 10)]); z = z + sala(z * .8); z[:int(FIN * R)] = 0; m += z
+    # un poco de compresion para que pegue parejo
+    en = np.sqrt(np.convolve((m ** 2).mean(1), np.ones(2400) / 2400, 'same')) + 1e-6; m *= np.minimum(1.6, (.24 / en) ** .4)[:, None]
+    n = int(.6 * R); m[-n:] *= np.linspace(1, 0, n)[:, None]; m = np.tanh(m * 1.05); m *= .74 / np.abs(m).max()
     w = wave.open(sal, 'wb'); w.setnchannels(2); w.setsampwidth(2); w.setframerate(R); w.writeframes((m * 32767).astype('<i2').tobytes()); w.close()
 if __name__ == '__main__':
     f = f'{G.D}/_v{L}.html'; open(f, 'w', encoding='utf8').write(html()); N = int(DUR * FPS); ver = 'ver' in sys.argv
@@ -112,6 +130,7 @@ if __name__ == '__main__':
         if ver:
             for i, t in enumerate([ST[2] + 2, ST[6] + 1.2, ST[7] + .1, ST[7] + .7, ST[8] + .9, ST[8] + 2.4, ST[9] + 1, ST[12] + 1, FIN + 2.5]): p.evaluate(f'cuadro({t})'); p.wait_for_timeout(60); p.screenshot(path=f'{T}/ver{i:02}.jpg', type='jpeg', quality=85)
             print(er)
+        elif 'son' in sys.argv: pass
         else:
             v = f'{T}/v{L}.tmp.mp4'; ff = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', str(FPS), '-i', '-', '-c:v', 'libx264', '-crf', '20', '-preset', 'medium', '-pix_fmt', 'yuv420p', v], stdin=subprocess.PIPE)
             for i in range(N): p.evaluate(f'cuadro({i / FPS})'); ff.stdin.write(p.screenshot(type='jpeg', quality=92))
