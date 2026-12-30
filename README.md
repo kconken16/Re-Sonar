@@ -2,131 +2,148 @@
 
 **English** · [Español](README.es.md)
 
-<img src="docs/banner.png" alt="Re-Sonar. Your sound. Your devices. No limits. Works with GameDAC Gen 2." width="100%">
+<img src="docs/banner.png" alt="Re-Sonar. Your sound. Your devices. No limits." width="100%">
 
-**A virtual audio mixer for Windows that lets you use any device you own.**<br>
-Music, games, chat and media, each with its own fader, effects and output. Any brand.
+**The audio mixer for people who are tired of Sonar.**<br>
+Each app on its own fader, each sound on the device you want. Any brand. Free.
 
-<img src="docs/b-version.svg" alt="version 0.9.2 beta"> <img src="docs/b-windows.svg" alt="Windows 11"> <img src="docs/b-dac.svg" alt="GameDAC Gen 2"> <img src="docs/b-precio.svg" alt="price: free"> <img src="docs/b-codigo.svg" alt="C++17">
+<img src="docs/b-version.svg" alt="version 0.9.3 beta"> <img src="docs/b-windows.svg" alt="Windows 11"> <img src="docs/b-dac.svg" alt="GameDAC Gen 2"> <img src="docs/b-update.svg" alt="updates inside the app"> <img src="docs/b-precio.svg" alt="free">
 
-<a href="https://ko-fi.com/keconken"><img src="docs/kofi.svg" alt="Buy me a coffee on Ko-fi" height="40"></a>
+<a href="../../releases/latest"><b>Download Re-Sonar 0.9.3</b></a>
 
+<!--VIDEO-->
 </div>
 
 > [!WARNING]
-> Re-Sonar is in beta and may have bugs. If something fails, open an [issue](../../issues). The installer is in English and Spanish. The app itself is in Spanish for now.
+> Re-Sonar is in beta and may have bugs. If something fails, open an [issue](../../issues).
 
-## Why I made it
-My friends and I were tired of Sonar deciding what we could do with our own gear. I wanted a mixer that takes whatever I plug in, whether it's a DAC, a USB headset, some earbuds or plain speakers, and lets me send each sound where I want.
+## Why it exists
+My friends and I got tired of Sonar deciding what we could do with our own gear. I wanted a virtual mixer that takes whatever I plug in and puts no limits on it. So I made it, for my friends and for a community that's just as tired.
 
-So I made one. It's for my friends, and for everyone in the community who feels the same way.
+## Step 1: say goodbye to Sonar
+<img src="docs/adios.png" alt="Say goodbye to Sonar. You will never need it again." width="100%">
 
-## See it in action
-<img src="docs/demo.gif" alt="Moving a fader, dragging an app to another channel, choosing a device per channel, calibrating the microphone and changing the GameDAC screen" width="100%">
+You don't have to uninstall SteelSeries GG if you use it for something else. Just turn Sonar off. Two mixers at once fight over your Windows output.
 
-## Every sound where you want it
-<img src="docs/flujo.gif" alt="Spotify, Fortnite, Discord and YouTube go through their channels, and each channel changes device" width="100%">
+## Every app in its place
+<img src="docs/mezcla.gif" alt="Raising a fader, dragging an app to another channel and picking a device for each channel" width="100%">
 
-Each app goes to a channel, and each channel plays on the device you choose. Music on the speakers and the game on your headset, at the same time. Drag an app to move it.
+Music, games, chat and media, each with its own fader. Don't like where an app landed? Grab it and drop it somewhere else. Rename the channels, recolor them or make new ones.
 
-## Works with the SteelSeries GameDAC Gen 2
-<img src="docs/dac.gif" alt="The screens Re-Sonar draws on the GameDAC Gen 2: mix, ChatMix, radar, needles, song, battery and waves" width="100%">
+## Any device, all at once
+<img src="docs/flujo.gif" alt="Four apps go through four channels and each channel changes device" width="100%">
 
-- **Its screen.** Fourteen designs: your mix, the song that's playing, a radar, needles, the time, your batteries, your PC, your own text, image or GIF. Rotate several if you like.
-- **Its wheel.** ChatMix puts the channel you choose on one side and everything else on the other. Headset not plugged into the DAC? Its wheel can still move your mix or General.
-- **Its settings.** Sidetone, gain, microphone volume, brightness and rear output, from the app.
-- **Its volume.** The Windows volume does nothing on this DAC. Re-Sonar makes it work.
+Music on the speakers, the game on your DAC and chat on your earbuds. At the same time.
+
+## The quick menu
+<img src="docs/menu.png" alt="The quick menu floating, see-through, over a game on a second monitor. Open it with the button, the icon next to the clock or Ctrl+Alt+B" width="100%">
+
+Your whole mix in a small see-through panel. If you have several monitors, leave it floating on one and it's always in view.
+
+- **Three ways to open it:** the button in the app, the icon next to the Windows clock or `Ctrl+Alt+B`.
+- **It sets itself up.** The icon shows next to the clock from the start.
+- **Yours to adjust.** Choose its transparency, which channels show and whether it stays locked in place.
+
+## You like it see-through? There you go
+<img src="docs/cristal.png" alt="Glass theme: the wallpaper shows, blurred, behind the whole window" width="100%">
+
+## Or as dark as it gets
+<img src="docs/oled.png" alt="OLED theme with a fully black background" width="100%">
+
+There's also Graphite, a dark gray in between.
+
+## Your GameDAC Gen 2, alive
+<img src="docs/dac.gif" alt="The screens Re-Sonar draws on the SteelSeries GameDAC Gen 2" width="100%">
+
+- **Fourteen screens:** your mix, the song playing, radar, needles, time, batteries, your PC, your own image or GIF, and more.
+- **The wheel:** ChatMix with the channel you choose. If your headset isn't plugged into the DAC, it can move your mix or the master volume.
+- **The rest:** sidetone, gain, microphone volume, brightness and rear output.
 
 > [!NOTE]
-> Close SteelSeries GG first: only one program can control the DAC at a time. The screen is tested on a real GameDAC Gen 2. The ChatMix wheel is still being tuned in this beta. The DAC of the Arctis Nova Pro uses the same protocol, but nobody has tested it yet.
+> Close SteelSeries GG while you use it: only one program can control the DAC. The screen is tested on a real GameDAC Gen 2. The wheel is still being tuned in this beta. The Arctis Nova Pro DAC uses the same protocol, but nobody has tested it yet.
 
-## A microphone that sounds like you
-<img src="docs/microfono.png" alt="Microphone page with calibration, before and after recording, voice presets, equalizer and voice tone" width="100%">
+## Hear it your way
+<img src="docs/efectos.png" alt="Channel page with presets, equalizer and sound position" width="100%">
 
-- **Calibrate with one button.** Three seconds of silence and seven of talking. It sets your level and how much noise to remove, and you can undo it.
-- **Hear the difference.** Record five seconds and play them with and without effects.
-- **Noise removal that runs on your PC.** Your voice is never sent anywhere.
-- **Voice presets.** Call, Natural, Deep voice, Radio, Podcast, Clear and more. Put one on a key or a mouse button.
+8D that spins around you, 3D you place by hand, extra bass, reverb and an 8-band equalizer. Each headset also gets its own profile.
 
-## Always in sight
-<img src="docs/addons.png" alt="Add-ons: floating battery and floating quick menu" width="100%">
+## Sound the way you sound
+<img src="docs/microfono.png" alt="Microphone page with calibration, before and after, and voice presets" width="100%">
 
-- **Floating battery.** Your headset, mouse, keyboard, earbuds or controller, if they report it to Windows. It warns you when one runs low.
-- **Floating quick menu.** Your faders on top of the game. Move them without leaving it.
-- Each add-on has a gear to set its size, transparency and what it shows.
+- **One-button calibration.** Three seconds of silence, seven of talking, done.
+- **Noise removal on your PC.** Your voice is never sent anywhere.
+- **Voices for messing around:** Deep voice, Radio, Phone, Stadium. Put one on a key and use it mid-game.
 
-## How to use it
-1. Download the installer from [Releases](../../releases).
-2. Open it, choose English or Spanish and press **Install**. If Windows asks about a VB-Audio driver, accept it.
-3. Restart if it asks you to. Re-Sonar opens and puts your apps in their channels.
+## Battery, always in sight
+<img src="docs/bateria.png" alt="Battery of the headset, mouse, controller and earbuds" width="100%">
+
+It floats over your game and warns you before something dies on you.
+
+## Install it once
+<img src="docs/update.png" alt="The New update button at the top of the app" width="100%">
+
+Each patch reaches you inside the app. The button shows up at the top, you click it and it updates. Before installing, it checks that the file is identical to the one published here.
+
+## Get it
+<a href="../../releases/latest"><img src="docs/descarga.png" alt="Download Re-Sonar 0.9.3" width="100%"></a>
+
+1. Download the installer from [Releases](../../releases/latest) and open it.
+2. Pick English or Spanish and press **Install**. If Windows asks about a VB-Audio driver, accept it.
+3. Restart if it asks you to. Your apps are already in their channels.
 
 > [!TIP]
 > If Windows shows a blue warning, click **More info > Run anyway**. It appears because the installer isn't signed.
 
-New versions show up inside the app. It downloads them from this page and checks that the file is identical to the published one before installing.
-
-## What does it do?
+## And also
 | | |
 |---|---|
-| **Channels** | General plus up to 4 channels with their own name, color, icon and device |
-| **Microphones** | Up to 2, each with its own effects |
-| **Equalizer** | 8 bands per channel, microphone and headset, with presets |
-| **Space** | 3D, 8D, bass, width, reverb and voices per channel |
-| **Headsets** | A sound profile for each one |
 | **Scenes** | Save the whole mix and bring it back with a click |
 | **Sound pads** | Twelve sounds for your friends to hear, or only you |
-| **Fixed output** | If another program changes your output, Re-Sonar puts it back |
-| **Shortcuts** | Mute, volume, quick menu and voice presets from any game |
-| **Appearance** | Graphite, OLED or Glass. Drag the side sections into your own order |
+| **Two microphones** | Each with its own effects and its own apps |
+| **Output that stays put** | If another program changes it, Re-Sonar puts it back |
+| **Shortcuts** | Mute, volume, quick menu and voices from any game |
+| **Two languages** | English and Spanish. Change it in Settings |
+| **Your order** | Drag the side sections wherever you want |
 
 ## What does it work with?
 | | |
 |---|---|
-| **System** | Windows 11. Not tested on Windows 10 |
+| **Windows 11** | Yes |
+| **Windows 10** | Not tested yet. If you try it, [tell me how it went](../../issues) |
+| **Linux and Mac** | No |
 | **Sound devices** | Any that Windows recognizes: USB, Bluetooth, jack, HDMI or DAC |
-| **GameDAC Gen 2** | Screen, wheel, volume and settings |
 | **Battery** | Logitech PRO X 2 LIGHTSPEED, some Pulsar mice, Xbox controllers and Bluetooth devices whose battery shows in Windows |
 
 ## FAQ
-**Do I need SteelSeries GG or Sonar?**
-No. If you have a GameDAC, keep GG closed while you use Re-Sonar.
-
-**Do I need a SteelSeries device?**
+**Do I need anything from SteelSeries?**
 No. The GameDAC features are an extra.
 
+**How many channels can I have?**
+Master plus four, and two microphones.
+
 **What does the installer add to my PC?**
-Re-Sonar and the VB-Audio virtual cables, which it downloads from the VB-Audio website. The cables are what let each app go its own way.
+Re-Sonar and the VB-Audio virtual cables, downloaded from the VB-Audio website. They are what let each app go its own way.
 
 **Does it use the internet?**
-Only to download the cables when installing and to check for new versions here. You can turn that check off. It doesn't send your audio or your data.
+Only to download the cables and to look for new versions here. You can turn that off. It doesn't send your audio or your data.
 
 **How do I uninstall it?**
-From Windows Settings > Apps. The VB-Audio cables stay, in case another program uses them.
+From Windows Settings > Apps. The cables stay, in case another program uses them.
 
-**Where are my settings?**
-In `%APPDATA%\Re-Sonar`, on your PC. You can export them from Settings.
+<details>
+<summary><b>For developers</b></summary>
 
-## Build it from source (developers)
-> [!NOTE]
-> You don't need this to use Re-Sonar. It creates the `.exe` from Linux or WSL.
-
-```bash
-sudo apt install g++-mingw-w64-x86-64 python3
-git clone https://github.com/kconken16/Re-Sonar
-cd Re-Sonar
-bash build.sh          # out/Re-Sonar.exe
-```
-
-`instalador.sh` also needs `out/ruido.zip`, with the noise removal library built from [`ruido`](ruido). The images on this page come from [`docs/diseno`](docs/diseno) and show the real interface with sample data.
+It's C++17 with the interface in HTML. The code is in [`src`](src) and [`ui`](ui), and `build.sh` creates the Windows `.exe` with MinGW. `instalador.sh` also needs `out/ruido.zip`, with the library built from [`ruido`](ruido). The images come from [`docs/diseno`](docs/diseno) and show the real interface with sample data.
+</details>
 
 ## Support the project
-I make these tools in my free time and share them for free. If Re-Sonar is useful to you, you can buy me a coffee.
+I make these tools in my free time and share them for free. If Re-Sonar is useful to you, you can buy me a coffee. A star or sharing it with a friend helps too.
 
 <a href="https://ko-fi.com/keconken"><img src="docs/kofi.svg" alt="Buy me a coffee on Ko-fi" height="40"></a>
 
-No coffee? A star or sharing it with a friend helps too.
-
 ## Credits
-The virtual cables are by [VB-Audio](https://vb-audio.com), which offers them as donationware. If you use them, consider supporting them. Everything else I relied on is in [THIRD_PARTY.md](THIRD_PARTY.md).
+The virtual cables are by [VB-Audio](https://vb-audio.com), as donationware. If you use them, consider supporting them. Everything else is in [THIRD_PARTY.md](THIRD_PARTY.md).
 
-Made by [@kconken16](https://github.com/kconken16) with help from Claude. Not affiliated with SteelSeries or VB-Audio. SteelSeries, GameDAC and Arctis are trademarks of their owners.
+Made by [@kconken16](https://github.com/kconken16) with help from Claude. Not affiliated with SteelSeries or VB-Audio. SteelSeries, Sonar, GameDAC and Arctis belong to their owners.
+
+<div align="center"><b>It's a bonezazo.</b></div>

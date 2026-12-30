@@ -26,21 +26,22 @@ EX.addons=()=>{const F=flo(),L=bats().length?bats():[{t:'dia',p:78},{t:'mou',p:2
 let malNo='';const barraM=()=>{const m=S.mal,k=m&&m.k+m.n;if(!m||malNo===k)return'';return`<div class="ma3" role="alert">${ic('spkx',22)}<div><b>${m.k==='cable'?'Windows manda el sonido a un cable':'Otro programa cambió la salida de Windows'}</b><small>${m.k==='cable'?'Por eso puede que no oigas nada':`Ahora suena por ${E(m.n)}`}</small></div><button class="bo" data-ma="si">Arreglar</button><button class="ti3" data-ma="no">Dejarlo así</button></div>`};
 // ---- version nueva
 let AC={e:0};const actT=()=>({0:'Se busca sola una vez al día',1:'Buscando…',2:`Hay una nueva: ${E(AC.v)}`,3:`Bajando ${AC.p||0} %`,4:'Ya está bajada y comprobada',5:'No se pudo. Revisa tu internet y prueba otra vez',6:'Tienes la última',7:'Todavía no hay versiones publicadas'})[AC.e]||'',actB=()=>AC.e===2?['baja','Actualizar']:AC.e===4?['instala','Instalar']:AC.e===3||AC.e===1?null:['busca','Buscar'];
-const filaA=()=>{const b=actB();return`<div class="ro"><div><b>Versión ${E(VR||'0.9.2')}</b><small>${actT()}</small></div>${b?`<button class="bo" data-up="${b[0]}">${b[1]}</button>`:''}</div>${sw('actauto','Avisar si hay una versión nueva','Solo pregunta en GitHub. No manda nada tuyo')}`};
-const railA=()=>AC.e===2||AC.e===4||AC.e===3?`<button class="act3" data-up="${AC.e===4?'instala':AC.e===2?'baja':''}" title="Re-Sonar ${E(AC.v||'')}">${ic('baja3',22)}${AC.e===3?(AC.p||0)+' %':AC.e===4?'Instalar':'Actualizar'}</button>`:'';
-const rx3=m=>{if(m.t==='calib'){calR(m);return true}if(m.t==='mix'){C.mix=m.v;paint(true);return true}if(m.t==='ve'){go(m.a);return true}if(m.t==='act'){AC=m;if(!MINI)draw();return true}return false};
+const filaA=()=>{const b=actB();return`<div class="ro"><div><b>Idioma</b><small>El programa entero cambia al momento</small></div><div class="op sg crudo">${[['es','Español'],['en','English']].map(([k,n])=>`<button data-idi="${k}" class="${(C.opt.idioma||'es')===k?'on':''}">${n}</button>`).join('')}</div></div><div class="ro"><div><b>Versión ${E(VR||'0.9.3')}</b><small>${actT()}</small></div>${b?`<button class="bo" data-up="${b[0]}">${b[1]}</button>`:''}</div>${sw('actauto','Avisar si hay una versión nueva','Solo pregunta en GitHub. No manda nada tuyo')}`};
+let AU=false;const railA=(c='')=>[2,3,4].includes(AC.e)?`<button class="nu3 ${c}" data-up="${AC.e===2?'baja':AC.e===4?'instala':''}" title="Re-Sonar ${E(AC.v||'')}">${AC.e===3?`<i style="--p:${AC.p||0}%"></i><span>Bajando ${AC.p||0} %</span>`:`<span>Nuevo update ${E(AC.v)}</span>`}</button>`:'';
+const rx3=m=>{if(m.t==='calib'){calR(m);return true}if(m.t==='mix'){C.mix=m.v;paint(true);return true}if(m.t==='ve'){go(m.a);return true}if(m.t==='act'){AC=m;if(m.e===4&&AU){AU=false;send({t:'act',a:'instala'})}if(m.e===5)AU=false;if(!MINI)draw();return true}return false};
 addEventListener('click',e=>{const q=s=>e.target.closest?.(s);let b;
-if(b=q('[data-cal]'))calibra(b.dataset.cal);
+if(b=q('[data-idi]')){C.opt.idioma=b.dataset.idi;save();idioma();draw()}
+else if(b=q('[data-cal]'))calibra(b.dataset.cal);
 else if(q('[data-calx]')||q('[data-calok]')||q('[data-cie3]'))cierraV();
 else if(q('[data-calr]')){const i=CA.id;CA.des?.();cierraV();calibra(i)}
 else if(q('[data-cald]')){CA.des?.();cierraV();say('Quedó como estaba')}
 else if(b=q('[data-tu]'))tuerca(b.dataset.tu);
 else if(b=q('[data-ma]')){if(b.dataset.ma==='si')send({t:'arregla1'});else malNo=S.mal.k+S.mal.n;draw()}
-else if(b=q('[data-up]')){if(b.dataset.up)send({t:'act',a:b.dataset.up})}
+else if(b=q('[data-up]')){if(b.dataset.up==='baja')AU=true;if(b.dataset.up)send({t:'act',a:b.dataset.up})}
 else if(b=q('[data-sw3]')){const F=flo(),on=b.classList.toggle('on'),k=b.dataset.sw3;if(k.startsWith('b:')){const n=k.slice(2);F.bno=(F.bno||[]).filter(x=>x!==n);if(!on)F.bno.push(n)}else if(k.startsWith('o:')){const n=k.slice(2);C.oc=(C.oc||[]).filter(x=>x!==n);if(!on)C.oc.push(n)}else if(k.startsWith('f:'))F.fijo={...F.fijo,[k.slice(2)]:on};else F[k]=on;save()}});
 addEventListener('input',e=>{const i=e.target,k=i.dataset?.aj3;if(!k)return;flo()[k]=+i.value;i.style.setProperty('--v',(i.value-i.min)/(i.max-i.min)*100+'%');i.nextElementSibling.textContent=i.value+i.dataset.u;save()});
 // ---- pantallas nuevas del DAC, para verlas aunque no haya uno conectado. Letras pequenas pixel a pixel, igual que en el aparato
-const pxt=(g,s,x,y,al=0,k='A')=>{const[h,t]=PXF[k];s=String(s);let X=Math.round(x-(s.length*6-1)*al/2);const Y=Math.round(y)-(h===13?6:4);for(const c of s){const n=c.charCodeAt(0)-32;if(n>=0&&n<224)for(let j=0;j<h;j++)for(let i=0;i<6;i++)if(t.charCodeAt(n*h+j)>>(5-i)&1)g.fillRect(X+i,Y+j,1,1);X+=6}};
+const pxt=(g,s,x,y,al=0,k='A')=>{const[h,t]=PXF[k];s=EN3?tr(String(s)):String(s);let X=Math.round(x-(s.length*6-1)*al/2);const Y=Math.round(y)-(h===13?6:4);for(const c of s){const n=c.charCodeAt(0)-32;if(n>=0&&n<224)for(let j=0;j<h;j++)for(let i=0;i<6;i++)if(t.charCodeAt(n*h+j)>>(5-i)&1)g.fillRect(X+i,Y+j,1,1);X+=6}};
 const mar=(g,x,y,w,h)=>g.strokeRect(x+.5,y+.5,w-1,h-1),nv=k=>Math.min(1,sm[k]?.a||0);
 Object.assign(PIN,{
 todo:(g,t)=>{const d=new Date();g.textAlign='left';g.textBaseline='middle';g.font='700 27px Fig';g.fillText((d.getHours()%12||12)+':'+String(d.getMinutes()).padStart(2,'0'),3,17);[['dia',nv('gen'),8],[allMute()?'micx':'mic',allMute()?0:nv('mic:'+C.mics?.[0]?.id),25]].forEach(([i,n,y])=>{ico(g,i,76,y-7,14);mar(g,93,y-4,33,9);g.fillRect(95,y-2,29*n,5)});g.fillRect(0,36,128,1);const s='Aquí va tu canción - Artista',w=s.length*6+24,x=2-t*22%w;pxt(g,s,x,46,0,'B');pxt(g,s,x+w,46,0,'B');mar(g,2,57,124,5);g.fillRect(3,58,122*(t%30/30),3)},

@@ -27,6 +27,8 @@ using json = nlohmann::json; using std::string; using std::wstring;
 MIDL_INTERFACE("C02216F6-8C67-4B5B-9D00-D008E73E0064") IAudioMeterInformation : public IUnknown { virtual HRESULT __stdcall GetPeakValue(float*) = 0; virtual HRESULT __stdcall GetMeteringChannelCount(UINT*) = 0; virtual HRESULT __stdcall GetChannelsPeakValues(UINT32, float*) = 0; virtual HRESULT __stdcall QueryHardwareSupport(DWORD*) = 0; };
 __CRT_UUID_DECL(IAudioMeterInformation, 0xC02216F6, 0x8C67, 0x4B5B, 0x9D, 0x00, 0xD0, 0x08, 0xE7, 0x3E, 0x00, 0x64)
 #endif
+static bool Ing = false;   // el programa esta en ingles
+static const wchar_t* tx(const wchar_t* es, const wchar_t* en) { return Ing ? en : es; }
 template <class T> struct Com { T* p = nullptr; Com() {} Com(const Com& o) : p(o.p) { if (p) p->AddRef(); } Com(Com&& o) : p(o.p) { o.p = nullptr; } ~Com() { if (p) p->Release(); }
   Com& operator=(Com o) { std::swap(p, o.p); return *this; } T* operator->() const { return p; } T** operator&() { if (p) { p->Release(); p = nullptr; } return &p; } explicit operator bool() const { return p; } };
 static string u8(const wstring& w) { if (w.empty()) return ""; int n = WideCharToMultiByte(CP_UTF8, 0, w.data(), (int)w.size(), 0, 0, 0, 0); string s(n, 0); WideCharToMultiByte(CP_UTF8, 0, w.data(), (int)w.size(), &s[0], n, 0, 0); return s; }
