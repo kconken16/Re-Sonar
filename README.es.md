@@ -7,7 +7,7 @@
 **Un mezclador de audio virtual para Windows que te deja usar cualquier aparato que tengas.**<br>
 Música, juegos, chat y media, cada uno con su barra, sus efectos y su salida. De cualquier marca.
 
-<img src="docs/b-version-es.svg" alt="versión 0.9.1 beta"> <img src="docs/b-windows-es.svg" alt="Windows 11"> <img src="docs/b-dac-es.svg" alt="GameDAC Gen 2"> <img src="docs/b-precio-es.svg" alt="precio: gratis"> <img src="docs/b-codigo-es.svg" alt="C++17">
+<img src="docs/b-version-es.svg" alt="versión 0.9.2 beta"> <img src="docs/b-windows-es.svg" alt="Windows 11"> <img src="docs/b-dac-es.svg" alt="GameDAC Gen 2"> <img src="docs/b-precio-es.svg" alt="precio: gratis"> <img src="docs/b-codigo-es.svg" alt="C++17">
 
 <a href="https://ko-fi.com/keconken"><img src="docs/kofi-es.svg" alt="Invítame un café en Ko-fi" height="40"></a>
 
@@ -33,7 +33,7 @@ Cada app va a un canal y cada canal suena por el aparato que elijas. La música 
 <img src="docs/dac-es.gif" alt="Las pantallas que Re-Sonar dibuja en el GameDAC Gen 2: mezcla, ChatMix, radar, agujas, canción, batería y ondas" width="100%">
 
 - **Su pantalla.** Catorce diseños: tu mezcla, la canción que suena, un radar, agujas, la hora, tus baterías, tu PC, tu propio texto, imagen o GIF. Puedes rotar varios.
-- **Su rueda.** El ChatMix equilibra dos canales que tú eliges.
+- **Su rueda.** El ChatMix pone de un lado el canal que elijas y del otro todo lo demás. ¿No tienes los audífonos en el DAC? Su rueda también puede mover tu mezcla o General.
 - **Sus ajustes.** Sidetone, ganancia, volumen del micrófono, brillo y salida trasera, desde el programa.
 - **Su volumen.** El volumen de Windows no hace nada en este DAC. Con Re-Sonar sí.
 

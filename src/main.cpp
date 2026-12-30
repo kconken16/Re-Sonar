@@ -7,7 +7,7 @@
 #include "pildora.h"
 #include "barra.h"
 #include "act.h"
-#define VER "0.9.1"
+#define VER "0.9.2"
 #include <windowsx.h>
 #include "sonido.h"
 #include <psapi.h>
@@ -83,11 +83,19 @@ static void mirarAtajos() {
   for (auto& x : Ata) { bool d = ab(x.k) && (!x.c || c) && (!x.a || a) && (!x.s || s); if (d == x.abajo) continue; x.abajo = d; bool on = x.hold ? d : d ? !x.on : x.on; if (on && !x.on) for (auto& y : Ata) if (&y != &x && y.mic == x.mic) y.on = false; if (on != x.on) { x.on = on; cambio = true; } } if (cambio) vozAhora();
 }
 // Rueda del DAC: que hace y a quien se lo cuenta
+// Con el sonido en otro aparato, el volumen del DAC queda libre: su rueda puede mover el balance de la mezcla o General. Apagado de fabrica.
+// Se mueve en proporcion a lo que falta: nunca salta de golpe y llega a los dos extremos
+static float porRueda(float cur, int de, int a) { return std::clamp(a > de ? cur + (100 - cur) * (a - de) / std::max(1, 100 - de) : cur * a / std::max(1, de), 0.f, 100.f); }
+static bool saleDac() { Dev* d = M.defOut(); if (d && d->dac) return true; for (auto& c : M.ch) if (!c.dev.empty()) { Dev* q = M.dev(u16(c.dev)); if (q && q->dac) return true; } return false; }
+static bool ruedaLibre(const json& dc) {   // true: ya mostro su propio aviso
+  static int ult = -1; static float ac = -1; int v = Rue.hay ? (int)Rue.vol : -1, de = ult; ult = v; if (v < 0 || de < 0 || v == de) return false; string m = dc.is_object() && dc.contains("vrue") && dc["vrue"].is_string() ? dc["vrue"].get<string>() : ""; if (m.empty() || saleDac()) return false;
+  if (m == "mix") { if (fabsf(ac - M.mix) > 1) ac = M.mix; ac = porRueda(ac, de, v); int q = (int)lroundf(ac); Cfg["mix"] = q; M.mix = (float)q; M.apply(); SetTimer(Host, T_SAVE, 400, 0); for (View* w : {&Main, &Mini}) post(*w, {{"t", "mix"}, {"v", q}}); Pan.avisoR(true, std::min(100, (100 - q) * 2), std::min(100, q * 2)); return true; }
+  Dev* d = M.defOut(); if (m != "gen" || !d || !d->vol) return false; float g = 0; d->vol->GetMasterVolumeLevelScalar(&g); g *= 100; if (fabsf(ac - g) > 1) ac = g; const json o = Cfg.value("opt", json::object()); float lim = o.is_object() && o.contains("lim") && o["lim"].is_number() ? o["lim"].get<float>() : 100; ac = std::min(porRueda(ac, de, v), std::max(lim, g)); ponVol(d, roundf(ac)); postState(Main); postState(Mini); Pan.avisoR(false, (int)lroundf(ac), 0); return true; }
 static void paso_rueda() {
   static ULONGLONG tv = 0, tm = 0; static int cam = -1; static unsigned n = 0; const json d = Cfg.value("dac", json::object()); Rue.mix = !d.is_object() || d.value("rueda", true); Rue.usa = true;
   if (++n % 3 == 0) { bool q = opt("dacvol", true); if (q != M.manda || M.generalCambio()) { M.manda = q; M.general(); M.apply(); } }
   bool on = Rue.mix && Rue.hay; float j = on ? Rue.juego / 100.f : 1, c = on ? Rue.chat / 100.f : 1; if (j != M.ruJ || c != M.ruC) { M.ruJ = j; M.ruC = c; M.apply(); }
-  if (tm != Rue.tMix) { tm = Rue.tMix; Pan.avisoR(true, Rue.juego, Rue.chat); } if (tv != Rue.tVol) { tv = Rue.tVol; Pan.avisoR(false, Rue.vol, 0); } if (int q = Rue.cam; q != cam) { cam = q; post(Main, Rue.estado()); }
+  if (tm != Rue.tMix) { tm = Rue.tMix; Pan.avisoR(true, Rue.juego, Rue.chat); } bool libre = ruedaLibre(d); if (tv != Rue.tVol) { tv = Rue.tVol; if (!libre && (saleDac() || !d.is_object() || !d.contains("vrue") || d["vrue"] == "")) Pan.avisoR(false, Rue.vol, 0); } if (int q = Rue.cam; q != cam) { cam = q; post(Main, Rue.estado()); }
 }
 static void listen() { std::set<string> s; for (auto& i : micIds()) s.insert(i); M.listen((Main.show || Mini.show) && opt("oirNivel", true), s); }
 static json flo(const char* k, json def) { return Cfg.contains("flo") && Cfg["flo"].is_object() && Cfg["flo"].contains(k) && Cfg["flo"][k].type() == def.type() ? Cfg["flo"][k] : def; }

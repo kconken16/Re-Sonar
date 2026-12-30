@@ -7,7 +7,7 @@
 **A virtual audio mixer for Windows that lets you use any device you own.**<br>
 Music, games, chat and media, each with its own fader, effects and output. Any brand.
 
-<img src="docs/b-version.svg" alt="version 0.9.1 beta"> <img src="docs/b-windows.svg" alt="Windows 11"> <img src="docs/b-dac.svg" alt="GameDAC Gen 2"> <img src="docs/b-precio.svg" alt="price: free"> <img src="docs/b-codigo.svg" alt="C++17">
+<img src="docs/b-version.svg" alt="version 0.9.2 beta"> <img src="docs/b-windows.svg" alt="Windows 11"> <img src="docs/b-dac.svg" alt="GameDAC Gen 2"> <img src="docs/b-precio.svg" alt="price: free"> <img src="docs/b-codigo.svg" alt="C++17">
 
 <a href="https://ko-fi.com/keconken"><img src="docs/kofi.svg" alt="Buy me a coffee on Ko-fi" height="40"></a>
 
@@ -33,7 +33,7 @@ Each app goes to a channel, and each channel plays on the device you choose. Mus
 <img src="docs/dac.gif" alt="The screens Re-Sonar draws on the GameDAC Gen 2: mix, ChatMix, radar, needles, song, battery and waves" width="100%">
 
 - **Its screen.** Fourteen designs: your mix, the song that's playing, a radar, needles, the time, your batteries, your PC, your own text, image or GIF. Rotate several if you like.
-- **Its wheel.** ChatMix balances two channels of your choice.
+- **Its wheel.** ChatMix puts the channel you choose on one side and everything else on the other. Headset not plugged into the DAC? Its wheel can still move your mix or General.
 - **Its settings.** Sidetone, gain, microphone volume, brightness and rear output, from the app.
 - **Its volume.** The Windows volume does nothing on this DAC. Re-Sonar makes it work.
 

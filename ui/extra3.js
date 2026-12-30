@@ -26,9 +26,9 @@ EX.addons=()=>{const F=flo(),L=bats().length?bats():[{t:'dia',p:78},{t:'mou',p:2
 let malNo='';const barraM=()=>{const m=S.mal,k=m&&m.k+m.n;if(!m||malNo===k)return'';return`<div class="ma3" role="alert">${ic('spkx',22)}<div><b>${m.k==='cable'?'Windows manda el sonido a un cable':'Otro programa cambió la salida de Windows'}</b><small>${m.k==='cable'?'Por eso puede que no oigas nada':`Ahora suena por ${E(m.n)}`}</small></div><button class="bo" data-ma="si">Arreglar</button><button class="ti3" data-ma="no">Dejarlo así</button></div>`};
 // ---- version nueva
 let AC={e:0};const actT=()=>({0:'Se busca sola una vez al día',1:'Buscando…',2:`Hay una nueva: ${E(AC.v)}`,3:`Bajando ${AC.p||0} %`,4:'Ya está bajada y comprobada',5:'No se pudo. Revisa tu internet y prueba otra vez',6:'Tienes la última',7:'Todavía no hay versiones publicadas'})[AC.e]||'',actB=()=>AC.e===2?['baja','Actualizar']:AC.e===4?['instala','Instalar']:AC.e===3||AC.e===1?null:['busca','Buscar'];
-const filaA=()=>{const b=actB();return`<div class="ro"><div><b>Versión ${E(VR||'0.9.1')}</b><small>${actT()}</small></div>${b?`<button class="bo" data-up="${b[0]}">${b[1]}</button>`:''}</div>${sw('actauto','Avisar si hay una versión nueva','Solo pregunta en GitHub. No manda nada tuyo')}`};
+const filaA=()=>{const b=actB();return`<div class="ro"><div><b>Versión ${E(VR||'0.9.2')}</b><small>${actT()}</small></div>${b?`<button class="bo" data-up="${b[0]}">${b[1]}</button>`:''}</div>${sw('actauto','Avisar si hay una versión nueva','Solo pregunta en GitHub. No manda nada tuyo')}`};
 const railA=()=>AC.e===2||AC.e===4||AC.e===3?`<button class="act3" data-up="${AC.e===4?'instala':AC.e===2?'baja':''}" title="Re-Sonar ${E(AC.v||'')}">${ic('baja3',22)}${AC.e===3?(AC.p||0)+' %':AC.e===4?'Instalar':'Actualizar'}</button>`:'';
-const rx3=m=>{if(m.t==='calib'){calR(m);return true}if(m.t==='ve'){go(m.a);return true}if(m.t==='act'){AC=m;if(!MINI)draw();return true}return false};
+const rx3=m=>{if(m.t==='calib'){calR(m);return true}if(m.t==='mix'){C.mix=m.v;paint(true);return true}if(m.t==='ve'){go(m.a);return true}if(m.t==='act'){AC=m;if(!MINI)draw();return true}return false};
 addEventListener('click',e=>{const q=s=>e.target.closest?.(s);let b;
 if(b=q('[data-cal]'))calibra(b.dataset.cal);
 else if(q('[data-calx]')||q('[data-calok]')||q('[data-cie3]'))cierraV();
