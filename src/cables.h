@@ -59,6 +59,10 @@ struct Puente {
   // Los relojes de dos aparatos nunca son iguales: se quitan o se repiten 2 ms fundiendo, sin chasquido
   static UINT32 encoge(std::vector<float>& o, UINT32 got, UINT32 corte) { UINT32 q = got - corte; for (UINT32 i = 0; i < q; i++) { float t = (float)i / q; for (int k = 0; k < 2; k++) o[i * 2 + k] = o[i * 2 + k] * (1 - t) + o[(i + corte) * 2 + k] * t; } return q; }
   static UINT32 estira(std::vector<float>& o, UINT32 got, UINT32 corte) { UINT32 q = got + corte; o.resize(q * 2); for (UINT32 i = q; i-- > corte;) { float t = i < got ? (float)(i - corte) / (got - corte) : 1; for (int k = 0; k < 2; k++) o[i * 2 + k] = (t < 1 ? o[i * 2 + k] * (1 - t) : 0) + o[(i - corte) * 2 + k] * t; } return q; }
+  // General se aplica aqui, al sonido mismo. Antes iba por el volumen de sesion de Windows y habia PC donde la barra se movia y no pasaba nada.
+  // Por eso los canales tienen su propia sesion: el volumen de la otra no los toca y no se baja dos veces
+  std::atomic<float> gan{1}; float gAct = -1; static constexpr GUID SUYA = {0x7d1f0a52, 0x3c0e, 0x4b8b, {0x9a, 0x51, 0x2e, 0x5c, 0x0b, 0x77, 0xd4, 0x19}};
+  static void volumen(std::vector<float>& o, UINT32 n, float& de, float a) { if (de < 0) de = a; if (de == 1 && a == 1) return; for (UINT32 i = 0; i < n; i++) { float g = de + (a - de) * (i + 1) / n; o[i * 2] *= g; o[i * 2 + 1] *= g; } de = a; }
   void correr(bool eco) {
     CoInitializeEx(nullptr, COINIT_MULTITHREADED); HRESULT hr = S_OK; WAVEFORMATEX* fi = nullptr;
     {
@@ -69,7 +73,7 @@ struct Puente {
       if (listo) { fo.wFormatTag = WAVE_FORMAT_IEEE_FLOAT; fo.nChannels = 2; fo.nSamplesPerSec = fi->nSamplesPerSec; fo.wBitsPerSample = 32; fo.nBlockAlign = 8; fo.nAvgBytesPerSec = fo.nSamplesPerSec * 8; }
       if (listo && !eco) {   // microfonos siempre a 48 kHz: es lo que entiende la IA de ruido
         WAVEFORMATEX q = fo; q.nSamplesPerSec = 48000; q.nAvgBytesPerSec = 48000 * 8; if (SUCCEEDED(ci->Initialize(AUDCLNT_SHAREMODE_SHARED, AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM | AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY, 2000000, 0, &q, nullptr))) { *fi = q; fo = q; } else { Com<IAudioClient> c2; if (ok(di->Activate(__uuidof(IAudioClient), CLSCTX_ALL, nullptr, (void**)&c2))) ci = c2; ok(ci->Initialize(AUDCLNT_SHAREMODE_SHARED, 0, 2000000, 0, fi, nullptr)); } }
-      listo = listo && SUCCEEDED(hr) && (!eco || ok(ci->Initialize(AUDCLNT_SHAREMODE_SHARED, AUDCLNT_STREAMFLAGS_LOOPBACK, 2000000, 0, fi, nullptr))) && ok(cs->Initialize(AUDCLNT_SHAREMODE_SHARED, AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM | AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY, 2000000, 0, &fo, nullptr))
+      listo = listo && SUCCEEDED(hr) && (!eco || ok(ci->Initialize(AUDCLNT_SHAREMODE_SHARED, AUDCLNT_STREAMFLAGS_LOOPBACK, 2000000, 0, fi, nullptr))) && ok(cs->Initialize(AUDCLNT_SHAREMODE_SHARED, AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM | AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY, 2000000, 0, &fo, eco ? &SUYA : nullptr))
         && ok(ci->GetService(__uuidof(IAudioCaptureClient), (void**)&cap)) && ok(cs->GetService(__uuidof(IAudioRenderClient), (void**)&ren)) && ok(cs->GetBufferSize(&total)) && ok(ci->Start());
       if (listo) {
         DWORD tarea = 0; HANDLE pro = AvSetMmThreadCharacteristicsW(L"Pro Audio", &tarea); if (!pro) SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_TIME_CRITICAL); Reloj reloj; int cortes = 0, quita = 0, pone = 0, dicho = 0; ULONGLONG cuenta = GetTickCount64();
@@ -87,7 +91,7 @@ struct Puente {
             if (cola < ms * 2) { if (anda && ++cortes % 3 == 0 && base < ms * 60) { base += ms * 10; tope = base + holgura; } poner(nullptr, base); cola += base; }   // colchon para que no se corte
             if (cola > tope && got > corte * 2) got = encoge(o, got, corte), quita++;
             else if (anda && cola < base * 3 / 5 && got > corte * 2) got = estira(o, got, corte), pone++;   // el aparato va mas lento que el cable: sin esto el colchon se vaciaba y la voz se cortaba cada par de minutos
-            retraso = retraso * .95f + .05f * ((float)cola / ms + 10); if (SUCCEEDED(hr) && got <= total - cola) poner(o.data(), got);
+            retraso = retraso * .95f + .05f * ((float)cola / ms + 10); if (eco) volumen(o, got, gAct, gan); if (SUCCEEDED(hr) && got <= total - cola) poner(o.data(), got);
             if (!anda && SUCCEEDED(hr)) { ok(cs->Start()); anda = true; if (callado) callado = false, logf("%s: vuelve la senal", quienSoy.c_str()); }
           }
           if (anda && GetTickCount64() - ultimo > 5000) { cs->Stop(); anda = false; if (!eco && !callado) callado = true, logf("%s: sin senal, silenciado en el aparato", quienSoy.c_str()); }

@@ -9,7 +9,11 @@ struct Rueda {
   std::atomic<bool> fin{false}, mix{false}, usa{false}, hay{false}, gg{false}; std::atomic<int> vol{-1}, juego{100}, chat{100}, cam{0}; std::atomic<ULONGLONG> tVol{0}, tMix{0}; std::thread h;
   std::atomic<int> lat{-1}, mic{-1}, gan{-1}, tras{-1}, bri{-1}, apag{-1}, modo{-1};   // -1: el DAC no lo ha dicho
   std::atomic<int> baseJ{-1}, baseC{-1};   // donde dejo la rueda la vez pasada: el DAC lo recuerda, pero no se baja un canal sin que la gires hoy
-  void centra() { juego = chat = 100; cam++; logf("dac: ChatMix al centro"); }
+  std::atomic<float> pos{0};   // -100: todo hacia lo demas; 100: todo hacia el canal elegido
+  void ponMix(float x) { pos = x = std::clamp(x, -100.f, 100.f); juego = (int)lroundf(x > 0 ? 100 - x : 100); chat = (int)lroundf(x < 0 ? 100 + x : 100); cam++; }
+  // La barra de la pantalla y la rueda mueven lo mismo. El DAC no se entera del mouse, asi que al girar se sigue desde donde estaba la barra, en proporcion, y siempre se llega a las dos puntas
+  void gira(int j, int c) { int de = baseJ < 0 ? 1000 : baseC - baseJ, a = c - j; baseJ = j; baseC = c; if (de == 1000) return ponMix((float)a); if (a == de) return; float u = (pos + 100) / 2, d = (de + 100) / 2.f, h = (a + 100) / 2.f; u = h > d ? u + (100 - u) * (h - d) / std::max(1.f, 100 - d) : u * h / std::max(1.f, d); ponMix(u * 2 - 100); }
+  void centra() { ponMix(0); logf("dac: ChatMix al centro"); }
   std::mutex mq; std::vector<std::vector<BYTE>> cola; bool resp = false;
   void arrancar() { h = std::thread([this] { correr(); }); }
   void parar() { fin = true; if (h.joinable()) h.join(); }
@@ -25,11 +29,11 @@ struct Rueda {
   bool entender(const BYTE* b, int n) {
     if (n < 4) return false; ULONGLONG t = GetTickCount64(); if (b[0] == 7) resp = true;   // si avisa es que esta vivo
     if (b[0] == 7 && b[1] == 0x25) { vol = aPor(b[2]); modo = 0; tVol = t; cam++; return true; }
-    if (b[0] == 7 && b[1] == 0x45) { if (b[2] > 100 || b[3] > 100) return false; juego = baseJ = b[2]; chat = baseC = b[3]; modo = 1; tMix = t; cam++; return true; }
+    if (b[0] == 7 && b[1] == 0x45) { if (b[2] > 100 || b[3] > 100) return false; gira(b[2], b[3]); modo = 1; tMix = t; cam++; return true; }
     if (b[0] == 7) { for (auto& x : lista()) if (b[1] == x.op) { pone(this->*x.v, b[2], x.a, x.b); return true; } return false; }
     if (b[0] == 6 && b[1] == LEE && n >= 19) {
       resp = true; if (b[3] <= 56 && vol != aPor(b[3])) { vol = aPor(b[3]); cam++; } if (!pendiente(GAN)) pone(gan, b[4], 1, 2); if (!pendiente(MIC)) pone(mic, b[17], 1, 10); if (!pendiente(LAT)) pone(lat, b[18], 0, 3);
-      if (n >= 22) { if (!pendiente(TRAS)) pone(tras, b[19], 1, 2); if (mix && b[20] <= 100 && b[21] <= 100 && std::max(b[20], b[21]) == 100 && b[19] >= 1 && b[19] <= 2 && (baseJ != b[20] || baseC != b[21])) { bool ini = baseJ < 0; baseJ = b[20]; baseC = b[21]; if (!ini) { juego = b[20]; chat = b[21]; cam++; } else if (std::min(b[20], b[21]) < 100) logf("dac: el ChatMix estaba en %d/%d, empiezo al centro", b[20], b[21]); } } return true;
+      if (n >= 22) { if (!pendiente(TRAS)) pone(tras, b[19], 1, 2); if (mix && b[20] <= 100 && b[21] <= 100 && std::max(b[20], b[21]) == 100 && b[19] >= 1 && b[19] <= 2 && (baseJ != b[20] || baseC != b[21])) { bool ini = baseJ < 0; if (!ini) gira(b[20], b[21]); else baseJ = b[20], baseC = b[21]; if (!ini) {} else if (std::min(b[20], b[21]) < 100) logf("dac: el ChatMix estaba en %d/%d, empiezo al centro", b[20], b[21]); } } return true;
     }
     if (b[0] == 6 && b[1] == LEEP) { if (!pendiente(APAG)) pone(apag, b[2], 0, 6); if (!pendiente(BRI)) pone(bri, b[3], 1, 10); return true; } return false;
   }
@@ -49,7 +53,7 @@ struct Rueda {
     SetupDiDestroyDeviceInfoList(d); bool via = false; for (auto& l : v) via |= l->manda; if (!via) for (auto& l : v) if (l->out >= 5) { l->manda = true; break; }
   }
   static void cerrar(std::vector<std::unique_ptr<Lado>>& v) { for (auto& l : v) { DWORD n; if (l->espera) { CancelIoEx(l->f, &l->o); GetOverlappedResult(l->f, &l->o, &n, TRUE); } CloseHandle(l->f); CloseHandle(l->o.hEvent); } v.clear(); }
-  void olvida() { bool c = hay; hay = false; juego = chat = 100; baseJ = baseC = -1; vol = lat = mic = gan = tras = bri = apag = modo = -1; { std::lock_guard<std::mutex> k(mq); cola.clear(); } if (c) cam++; }
+  void olvida() { bool c = hay; hay = false; juego = chat = 100; pos = 0; baseJ = baseC = -1; vol = lat = mic = gan = tras = bri = apag = modo = -1; { std::lock_guard<std::mutex> k(mq); cola.clear(); } if (c) cam++; }
   void correr() {
     std::vector<std::unique_ptr<Lado>> v; bool puesto = false, falto = false; ULONGLONG busca = 0, tGG = 0, tEsc = 0, listo = 0, tLee = 0, antes = GetTickCount64(), tRes = 0; int visto = 0, intentos = 0, avisos = 0, fallas = 0; bool mudoD = true;
     while (!fin) {
@@ -61,7 +65,7 @@ struct Rueda {
         hay = true; cam++; puesto = false; visto = intentos = avisos = 0; resp = false; mudoD = true; tLee = 0; tRes = t; logf("dac: conectado (%d vias)", (int)v.size());
       }
       if (t >= listo) {
-        if (puesto != mix) { puesto = mix; if (puesto) { encola({6, ICO, 1}); encola({6, MEZ, 1}); } else { encola({6, MEZ, 0}); encola({6, ICO, 0}); juego = chat = 100; baseJ = baseC = -1; modo = -1; cam++; } logf("dac: ChatMix %s", puesto ? "activado" : "apagado"); }
+        if (puesto != mix) { puesto = mix; if (puesto) { encola({6, ICO, 1}); encola({6, MEZ, 1}); } else { encola({6, MEZ, 0}); encola({6, ICO, 0}); juego = chat = 100; pos = 0; baseJ = baseC = -1; modo = -1; cam++; } logf("dac: ChatMix %s", puesto ? "activado" : "apagado"); }
         // El DAC puede despertar despues que Re-Sonar, o reiniciarse solo. Se le pregunta siempre: si deja de contestar y vuelve, se activa el ChatMix otra vez.
         // La misma respuesta trae la posicion de la rueda, asi que un aviso perdido se corrige en segundos
         if (t - antes > 5000) { mudoD = true; resp = false; tLee = 0; intentos = 0; tRes = t; logf("dac: la PC estuvo dormida, lo reviso"); }

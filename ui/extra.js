@@ -5,6 +5,16 @@ Object.assign(P,{"o_onda": "M3 12h2l3-8 4 16 4-12 2 4h3", "o_db": "M4 5h6M4 12h9
 const grV=()=>V==='audif'||V==='dac'?'apa':V==='ajustes'||V==='addons'||V==='estado'?'aju':'est',cabN=(l,a)=>`<nav class="gn3">${l.map(([k,n,x])=>`<button ${x||'data-go'}="${k}" class="${k===a?'on':''}">${n}</button>`).join('')}</nav>`;
 const cabE=a=>cabN([['mezcla','Mezcla'],['escenas','Escenas'],['sonidos','Sonidos']],a),cabP=a=>cabN([['audif','Audífonos'],['dac','DAC']],a),cabA=a=>cabN([...Object.keys(AJS).map(k=>[k,k,'data-aja']),['addons','Add-ons'],['estado','Ayuda']],a);
 addEventListener('click',e=>{const b=e.target.closest?.('[data-aja]');if(!b)return;V='ajustes';AJ=b.dataset.aja;draw();$('main')&&($('main').scrollTop=0)});
+// Lo que mas uses se saca a la barra: agarras su nombre grande de arriba y lo sueltas a la izquierda. Se quita arrastrandolo fuera o con clic derecho
+const fij=()=>(C.opt?.fijos||[]).filter(k=>EXN.some(x=>x[0]===k)),fijR=()=>fij().map(k=>{const x=EXN.find(e=>e[0]===k);return`<button class="fijo ${V===k?'on':''}" data-go="${k}" data-fijo="${k}" title="Arrástralo fuera para quitarlo">${ic(x[1],23)}${x[2]}</button>`}).join('');
+const ponF=(k,si)=>{const x=EXN.find(e=>e[0]===k),l=fij().filter(i=>i!==k);C.opt.fijos=si?[...l,k]:l;save();draw();if(si)say(x[2]+' está en la barra');else say('Quitaste '+x[2],'Deshacer',()=>ponF(k,true))};
+let FJ=null,fjClic=0;const enR=e=>{const r=$('#rail').getBoundingClientRect();return e.clientX<r.right+14&&e.clientX>r.left-40};
+addEventListener('pointerdown',e=>{if(e.button||MINI||MOD)return;const b=e.target.closest?.('.gn3 [data-go],[data-fijo]'),k=b?.dataset.go;if(!b||!EXN.some(x=>x[0]===k))return;FJ={k,x:e.clientX,y:e.clientY,de:'fijo'in b.dataset,b}});
+addEventListener('pointermove',e=>{if(!FJ)return;if(!e.buttons){finF();return}if(!FJ.g){if(Math.hypot(e.clientX-FJ.x,e.clientY-FJ.y)<8)return;const x=EXN.find(i=>i[0]===FJ.k);hold=true;FJ.g=document.createElement('div');FJ.g.className='fgh';FJ.g.innerHTML=ic(x[1],23)+x[2];document.body.append(FJ.g);H.classList.add('fja');if(FJ.de)FJ.b.style.opacity=.3}FJ.g.style.left=e.clientX+'px';FJ.g.style.top=e.clientY+'px';const d=enR(e);$('#rail').classList.toggle('suel',d&&!FJ.de);FJ.g.classList.toggle('fue',FJ.de&&!d)});
+const finF=e=>{const f=FJ;FJ=null;if(!f?.g)return;f.g.remove();H.classList.remove('fja');$('#rail').classList.remove('suel');hold=false;fjClic=performance.now();const d=e&&e.type==='pointerup'?enR(e):f.de;if(!f.de&&d)ponF(f.k,true);else if(f.de&&!d)ponF(f.k,false);else draw()};
+addEventListener('pointerup',finF);addEventListener('pointercancel',finF);
+addEventListener('click',e=>{if(performance.now()-fjClic<250){e.stopPropagation();e.preventDefault()}},true);
+addEventListener('contextmenu',e=>{const b=e.target.closest?.('[data-fijo]');if(b){e.preventDefault();ponF(b.dataset.fijo,false)}});
 // General manda sobre todo: no lleva apps. Las que no tienen canal se ven y se reparten desde aqui
 const pieG=()=>`<div class="pieg"><button class="sinc" data-sinc title="Elegir el canal de cada app">Sin canal<b>${appsCh('').length}</b></button></div>`;
 // Ajuste "Unir General y la rueda": la barra ensena lo que de verdad suena. La rueda pone el techo y General baja desde ahi. La rueda no se puede mover desde la PC

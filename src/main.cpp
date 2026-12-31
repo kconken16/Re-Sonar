@@ -7,7 +7,7 @@
 #include "pildora.h"
 #include "barra.h"
 #include "act.h"
-#define VER "0.9.6"
+#define VER "0.9.7"
 #include <windowsx.h>
 #include "sonido.h"
 #include <psapi.h>
@@ -57,8 +57,8 @@ static void look(HWND w) {   // barra oscura y, en Cristal, el fondo desenfocado
 }
 // Deja en el registro donde quedo General y la rueda del DAC, cuando dejan de moverse
 static void apuntaVol() {
-  static int g = -1, r = -1, pg = -1, pr = -1; static wstring id; Dev* d = M.defOut(); int a = -1; if (d && d->vol) { float v = 0; BOOL m = FALSE; d->vol->GetMasterVolumeLevelScalar(&v); d->vol->GetMute(&m); a = m ? 0 : (int)lroundf(v * 100); }
-  if (a == pg && a >= 0 && (a != g || d->id != id)) { g = a; id = d->id; logf("general: %d %% en %s", a, u8(d->name).c_str()); } pg = a;
+  static int g = -1, r = -1, pg = -1, pr = -1; static wstring id; Dev* d = M.defOut(); int a = -1; if (d && d->vol) { BOOL m = FALSE; float v = M.volDe(*d, &m); a = m ? 0 : (int)lroundf(v * 100); }
+  if (a == pg && a >= 0 && (a != g || d->id != id)) { g = a; id = d->id; float w = 0; d->vol->GetMasterVolumeLevelScalar(&w); string s; for (auto& c : Cab.canal) { char b[80]; snprintf(b, sizeof b, " %.2f%s", (float)c.second.gan, c.second.suena ? "*" : ""); s += b; } logf("general: %d %% en %s (Windows dice %d, canales%s)", a, u8(d->name).c_str(), (int)lroundf(w * 100), s.c_str()); } pg = a;
   int q = Rue.hay ? (int)Rue.vol : -1; if (q == pr && q >= 0 && q != r) { r = q; logf("dac: rueda al %d %%", q); } pr = q;
 }
 static void ponVol(Dev* d, float v) { M.devVol(d, v / 100); if (d && M.generalCambio()) { M.general(); M.apply(); } }
@@ -106,11 +106,12 @@ static bool conCable() { const json d = Cfg.value("dac", json::object()); string
 static bool ruedaLibre(const json& dc) {   // true: ya mostro su propio aviso
   static int ult = -1; static float ac = -1; int v = Rue.hay ? (int)Rue.vol : -1, de = ult; ult = v; if (v < 0 || de < 0 || v == de) return false; string m = dc.is_object() && dc.contains("vrue") && dc["vrue"].is_string() ? dc["vrue"].get<string>() : ""; if (m.empty() || conCable()) return false;
   if (m == "mix") { if (fabsf(ac - M.mix) > 1) ac = M.mix; ac = porRueda(ac, de, v); int q = (int)lroundf(ac); Cfg["mix"] = q; M.mix = (float)q; M.apply(); SetTimer(Host, T_SAVE, 400, 0); for (View* w : {&Main, &Mini}) post(*w, {{"t", "mix"}, {"v", q}}); Pan.avisoR(true, std::min(100, (100 - q) * 2), std::min(100, q * 2)); return true; }
-  Dev* d = M.defOut(); if (m != "gen" || !d || !d->vol) return false; float g = 0; d->vol->GetMasterVolumeLevelScalar(&g); g *= 100; if (fabsf(ac - g) > 1) ac = g; const json o = Cfg.value("opt", json::object()); float lim = o.is_object() && o.contains("lim") && o["lim"].is_number() ? o["lim"].get<float>() : 100; ac = std::min(porRueda(ac, de, v), std::max(lim, g)); ponVol(d, roundf(ac)); postState(Main); postState(Mini); Pan.avisoR(false, (int)lroundf(ac), 0); return true; }
+  Dev* d = M.defOut(); if (m != "gen" || !d || !d->vol) return false; float g = M.volDe(*d) * 100; if (fabsf(ac - g) > 1) ac = g; const json o = Cfg.value("opt", json::object()); float lim = o.is_object() && o.contains("lim") && o["lim"].is_number() ? o["lim"].get<float>() : 100; ac = std::min(porRueda(ac, de, v), std::max(lim, g)); ponVol(d, roundf(ac)); postState(Main); postState(Mini); Pan.avisoR(false, (int)lroundf(ac), 0); return true; }
 static void paso_rueda() {
   static ULONGLONG tv = 0, tm = 0; static int cam = -1; static unsigned n = 0; const json d = Cfg.value("dac", json::object()); static int cabA = -1; bool cab = conCable(); if (cab != cabA) { cabA = cab; cam = -1; logf("dac: audifonos %s", cab ? "enchufados al DAC" : "sueltos"); } Rue.mix = cab && (!d.is_object() || d.value("rueda", true)); Rue.usa = true;
-  if (++n % 3 == 0) { bool q = opt("dacvol", true); if (q != M.manda || M.generalCambio()) { M.manda = q; M.general(); M.apply(); } }
-  bool on = Rue.mix && Rue.hay; float j = on ? Rue.juego / 100.f : 1, c = on ? Rue.chat / 100.f : 1; if (j != M.ruJ || c != M.ruC) { M.ruJ = j; M.ruC = c; M.apply(); }
+  if (++n % 3 == 0) { if (M.generalCambio()) { M.general(); M.apply(); } }
+  for (auto& p : Cab.canal) { wstring a = p.second.a; p.second.gan = M.mando(a) * M.deTodos(a); }
+  bool on = Rue.mix && Rue.hay; if (on != M.fundido) { M.fundido = on; M.apply(); } float j = on ? Rue.juego / 100.f : 1, c = on ? Rue.chat / 100.f : 1; if (j != M.ruJ || c != M.ruC) { M.ruJ = j; M.ruC = c; M.apply(); }
   if (tm != Rue.tMix) { tm = Rue.tMix; Pan.avisoR(true, Rue.juego, Rue.chat); } bool libre = ruedaLibre(d); if (tv != Rue.tVol) { tv = Rue.tVol; if (!libre && (cab || !d.is_object() || !d.contains("vrue") || d["vrue"] == "")) Pan.avisoR(false, Rue.vol, 0); } if (int q = Rue.cam; q != cam) { cam = q; json e = Rue.estado(); e["uso"] = cab ? "cable" : "suelto"; post(Main, e); post(Mini, e); }
 }
 static void listen() { std::set<string> s; for (auto& i : micIds()) s.insert(i); M.listen((Main.show || Mini.show) && opt("oirNivel", true), s); }
@@ -163,7 +164,7 @@ static void onMsg(View& v, const json& j) {
   else if (t == "sube") { if (Dev* d = M.dev(u16(j.value("id", "")))) if (d->in && d->vol) { float a = 0, lo = 0, hi = 0, st = 0; if (SUCCEEDED(d->vol->GetMasterVolumeLevel(&a)) && SUCCEEDED(d->vol->GetVolumeRange(&lo, &hi, &st))) { float n = std::clamp(a + (float)j.value("db", 0.), lo, hi); d->vol->SetMasterVolumeLevel(n, nullptr); float g = 0; d->vol->GetMasterVolumeLevelScalar(&g); if (g < .1f) d->vol->SetMasterVolumeLevelScalar(.1f, nullptr); logf("calibrar: %s de %.1f a %.1f dB", u8(d->name).c_str(), a, n); } postState(Main); } }
   else if (t == "act") { string a = j.value("a", ""); if (a == "busca") Act.buscar(); if (a == "baja") Act.bajar(); if (a == "estado") post(v, Act.estado()); if (a == "instala" && Act.est == Nueva::LISTA) { saveCfg(); ShellExecuteW(0, L"open", Act.exe.c_str(), Ing ? L"--actualiza en" : L"--actualiza es", 0, SW_SHOW); } }
   else if (t == "apertura") apertura(true);
-  else if (t == "dacmix") Rue.centra();
+  else if (t == "dacmix") { if (j.contains("x") && j["x"].is_number()) Rue.ponMix(j["x"].get<float>()); else Rue.centra(); }
   else if (t == "dacset") Rue.pon(j.value("k", ""), j.value("v", -1));
   else if (t == "dacver") Pan.ver = j.value("on", false);
   else if (t == "dacico") Pan.ponIconos(j.value("i", json::object()));
@@ -242,7 +243,7 @@ static LRESULT CALLBACK HostProc(HWND w, UINT m, WPARAM a, LPARAM l) {
     case WM_SHOWME: open(Main); return 0;
     case WM_DESLIZA: if (Mini.w && Mini.show && FM && !Moviendo) { Moviendo = true; post(Mini, {{"t", "quieto"}, {"on", true}}); ReleaseCapture(); bool q = deslizar(Mini.w); Moviendo = false; if (Mini.c) Mini.c->NotifyMoved(); post(Mini, {{"t", "quieto"}, {"on", false}}); if (q) sitio("menu", Mini.w); vivo(); } return 0;
     case WM_DESTAPA: if (Tapa) { tapar(false); if (Main.show) SetForegroundWindow(Main.w); } return 0;
-    case WM_HOTKEY: if (a == 1) muteMics(-1); else if (a == 2) { if (FM) ponFlo("menu", false); else if (Mini.show) hide(Mini); else open(Mini); } else if (Dev* d = M.defOut()) { float g = 0; if (d->vol) d->vol->GetMasterVolumeLevelScalar(&g); int lim = 100; const json o = Cfg.value("opt", json::object()); if (o.is_object() && o.contains("lim") && o["lim"].is_number()) lim = o["lim"]; ponVol(d, std::clamp(roundf(g * 100) + (a == 3 ? 2 : -2), 0.f, (float)std::max(lim, (int)roundf(g * 100)))); postState(Main); postState(Mini); } return 0;
+    case WM_HOTKEY: if (a == 1) muteMics(-1); else if (a == 2) { if (FM) ponFlo("menu", false); else if (Mini.show) hide(Mini); else open(Mini); } else if (Dev* d = M.defOut()) { float g = d->vol ? M.volDe(*d) : 0; int lim = 100; const json o = Cfg.value("opt", json::object()); if (o.is_object() && o.contains("lim") && o["lim"].is_number()) lim = o["lim"]; ponVol(d, std::clamp(roundf(g * 100) + (a == 3 ? 2 : -2), 0.f, (float)std::max(lim, (int)roundf(g * 100)))); postState(Main); postState(Mini); } return 0;
     case WM_TRAY: if (l == WM_LBUTTONUP) { if (FM) ponFlo("menu", false); else if (Mini.show || GetTickCount64() - Mini.hid < 250) hide(Mini); else open(Mini); } else if (l == WM_LBUTTONDBLCLK) open(Main); else if (l == WM_MBUTTONUP) muteMics(-1); else if (l == NIN_BALLOONUSERCLICK) open(Main);
       else if (l == WM_RBUTTONUP) { HMENU h = CreatePopupMenu(); AppendMenuW(h, 0, 1, tx(L"Abrir", L"Open")); AppendMenuW(h, 0, 2, TrayMuted ? tx(L"Activar micrófonos", L"Unmute microphones") : tx(L"Silenciar micrófonos", L"Mute microphones")); AppendMenuW(h, MF_SEPARATOR, 0, 0); AppendMenuW(h, 0, 3, tx(L"Salir", L"Exit")); POINT p; GetCursorPos(&p); SetForegroundWindow(w); int c = TrackPopupMenu(h, TPM_RETURNCMD | TPM_RIGHTBUTTON, p.x, p.y, 0, w, 0); DestroyMenu(h); if (c == 1) open(Main); if (c == 2) muteMics(-1); if (c == 3) { Quit = true; DestroyWindow(w); } } return 0;
     case WM_TIMER:

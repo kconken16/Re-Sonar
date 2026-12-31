@@ -7,9 +7,9 @@
 **The audio mixer for people who are tired of Sonar.**<br>
 Each app on its own fader, each sound on the device you want. Any brand. Free.
 
-<img src="docs/b-version.svg" alt="version 0.9.6 beta"> <img src="docs/b-windows.svg" alt="Windows 11"> <img src="docs/b-windows10.svg" alt="Windows 10: not tested yet"> <img src="docs/b-linux.svg" alt="Linux: not yet"> <img src="docs/b-dac.svg" alt="GameDAC Gen 2"> <img src="docs/b-update.svg" alt="updates inside the app"> <img src="docs/b-precio.svg" alt="free">
+<img src="docs/b-version.svg" alt="version 0.9.7 beta"> <img src="docs/b-windows.svg" alt="Windows 11"> <img src="docs/b-windows10.svg" alt="Windows 10: not tested yet"> <img src="docs/b-linux.svg" alt="Linux: not yet"> <img src="docs/b-dac.svg" alt="GameDAC Gen 2"> <img src="docs/b-update.svg" alt="updates inside the app"> <img src="docs/b-precio.svg" alt="free">
 
-<a href="../../releases/latest"><b>Download Re-Sonar 0.9.6</b></a>
+<a href="../../releases/latest"><b>Download Re-Sonar 0.9.7</b></a>
 
 <a href="https://ko-fi.com/keconken"><img src="docs/kofi.svg" alt="Buy me a coffee on Ko-fi" height="44"></a>
 
@@ -96,7 +96,7 @@ It floats over your game and warns you before something dies on you.
 Each patch reaches you inside the app. A window tells you what changed, you click and it updates. You can also check in Settings > About. Before installing, it checks that the file is identical to the one published here.
 
 ## Get it
-<a href="../../releases/latest"><img src="docs/descarga.png" alt="Download Re-Sonar 0.9.6" width="100%"></a>
+<a href="../../releases/latest"><img src="docs/descarga.png" alt="Download Re-Sonar 0.9.7" width="100%"></a>
 
 1. Download the installer from [Releases](../../releases/latest) and open it.
 2. Pick English or Spanish and press **Install**. If Windows asks about a VB-Audio driver, accept it.
@@ -114,6 +114,7 @@ Each patch reaches you inside the app. A window tells you what changed, you clic
 | **Output that stays put** | If another program changes it, Re-Sonar puts it back |
 | **Shortcuts** | Mute, volume, quick menu and voices from any game |
 | **Two languages** | English and Spanish. Change it in Settings |
+| **Your bar** | Drag DAC, Scenes or any section to the left bar and it stays there |
 | **One master** | Master lowers and mutes every channel, whatever device it plays on |
 
 ## What does it work with?

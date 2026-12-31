@@ -1,28 +1,14 @@
 ### Fixed
-- **Master:** if a channel played on another device, or you switched to a headset plugged into the DAC, moving Master did nothing. Now it lowers and mutes every channel.
-- **Mute at very low volume:** some apps kept a faint sound. Now they go fully silent.
+- **Master on the DAC:** with a headset plugged into a GameDAC Gen 2 or Arctis Nova Pro, some people moved Master with the mouse and the volume stayed the same. Mute did work. Re-Sonar now lowers the sound itself, without relying on Windows.
 
 ### New
-- **One device for all:** pick it in Master and every channel follows. You can still change one by hand.
-- **New Settings:** the version and the update button come first.
-- **Cleaner app:** four buttons on the left instead of ten. Mix, Scenes and Sounds now live together in Studio.
-- **Master and the DAC wheel:** if you want, join them in Devices > DAC > Wheel, and the fader moves when you turn the wheel. Off by default.
-- **Apps without a channel:** they no longer sit in Master. Use the No channel button to place them.
-
-### Good to know
-- If a channel plays on a different device than Master, it may sound lower than before, because Master now controls it too.
+- **One ChatMix:** with a headset plugged into the DAC, the mix slider and the DAC wheel move together.
+- **Pin what you use:** drag DAC, Scenes or any other section name to the left bar and it stays there. Drag it out to remove it.
 
 ---
 ### Arreglado
-- **General:** si un canal salía por otro aparato, o pasabas a unos audífonos enchufados al DAC, mover General no hacía nada. Ahora baja y silencia todos los canales.
-- **Silencio con el volumen muy bajo:** a algunas apps les quedaba un hilo de sonido. Ahora se callan del todo.
+- **General en el DAC:** con los audífonos enchufados a un GameDAC Gen 2 o Arctis Nova Pro, a algunos se les movía la barra de General con el mouse y el volumen seguía igual. Silenciar sí funcionaba. Ahora Re-Sonar baja el sonido él mismo, sin depender de Windows.
 
 ### Nuevo
-- **Un aparato para todos:** lo eliges en General y todos los canales lo siguen. Si quieres, cambias uno a mano.
-- **Ajustes nuevos:** la versión y el botón de update salen de primero.
-- **Más limpio:** cuatro botones a la izquierda en vez de diez. Mezcla, Escenas y Sonidos ahora están juntos en Estudio.
-- **General y la rueda del DAC:** si quieres, los unes en Aparatos > DAC > Rueda y la barra se mueve al girar la rueda. Viene apagado.
-- **Apps sin canal:** ya no salen dentro de General. Con el botón Sin canal las pones donde quieras.
-
-### Ojo
-- Si un canal sale por un aparato distinto al de General, puede sonar más bajo que antes, porque ahora General también lo controla.
+- **Un solo ChatMix:** con los audífonos en el DAC, la barra de mezcla y la rueda se mueven juntas.
+- **Fija lo que usas:** arrastra DAC, Escenas o el nombre de otra sección a la barra izquierda y se queda ahí. Para quitarla, arrástrala fuera.
