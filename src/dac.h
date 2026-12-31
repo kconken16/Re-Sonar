@@ -39,6 +39,8 @@ struct Datos { struct Barra { string ic; int v; float n; bool m; string id; }; s
 typedef std::array<BYTE, 1024> Cuadro;   // 1 bit por punto, por filas, bit alto a la izquierda
 
 struct Dac {
+  static inline std::mutex usb;   // ni un dibujo a medias ni una orden en medio de un dibujo: por ahi se trababa el aparato
+  static inline std::atomic<ULONGLONG> gira{0};   // ultima vez que se movio la rueda
   static inline std::atomic<ULONGLONG> pausa{0};   // mientras se le pregunta algo al aparato la pantalla espera: si no, la respuesta llega mezclada con el dibujo
   std::mutex m; Datos dat; json cfg = json::object(), iconos = json::object(); std::vector<Cuadro> img; std::vector<int> dur; std::atomic<bool> fin{false}, viva{false}, ver{false}; std::atomic<int> estado{0}; std::map<string, Cuadro> previa; std::thread h;   // estado: 0 no hay, 1 bien, 2 GG abierto
   static const char* const* nombresP() { static const char* N[] = {"mezcla", "micro", "cancion", "vis", "todo", "chatmix", "radar", "vu", "pc", "estrellas", "hora", "bateria", "texto", "imagen", nullptr}; return N; }
@@ -82,7 +84,7 @@ struct Dac {
       if (bien) { hid = f; rid = id; largoF = std::max<int>(1024, c.FeatureReportByteLength); largoS = c.OutputReportByteLength; logf("pantalla: conectada (%d, %d)", largoF, largoS); } else if (f != INVALID_HANDLE_VALUE) CloseHandle(f);
     } SetupDiDestroyDeviceInfoList(d); return hid != INVALID_HANDLE_VALUE;
   }
-  bool enviar(const Cuadro& c) {
+  bool enviar(const Cuadro& c) { std::lock_guard<std::mutex> cerrojo(usb);
     std::vector<BYTE> r(largoF); for (int mitad = 0; mitad < 2; mitad++) { std::fill(r.begin(), r.end(), 0); r[0] = rid; r[1] = 0x93; r[2] = (BYTE)(mitad * 64); r[4] = 64; r[5] = 64; for (int x = 0; x < 64; x++) for (int y = 0; y < 64; y++) { int X = x + mitad * 64; if (c[y * 16 + X / 8] >> (7 - X % 8) & 1) r[6 + x * 8 + y / 8] |= 1 << (y % 8); }
       bool ok = false; for (int i = 0; i < 6 && !ok; i++) { ok = HidD_SetFeature(hid, r.data(), largoF); if (!ok) Sleep(i * i + 1); } if (!ok) return false; } return true;
   }
@@ -153,7 +155,7 @@ struct Dac {
       bool pideCan = id == "cancion" || v; for (auto& x : ro) pideCan |= x == "cancion"; if (pideCan && now - tCan > 1000) { tCan = now; can.leer(); } else if (can.suena && can.dura > 0) can.pos = std::min(can.dura, can.pos + .033);
       LASTINPUTINFO li{sizeof li}; GetLastInputInfo(&li); bool ido = c.value("apaga", true) && GetTickCount() - li.dwTime > 300000 && d.gen < .001f; int q = c.value("mueve", true) ? (int)(now / 90000 % 8) : 7;
       Cuadro f{}; if (!ido) f = dibujar(id, d, c, ic, can, t, DX[q], DY[q]); if (now < avT) f = rotulo();
-      if (on && hid != INVALID_HANDLE_VALUE) { if (!puesto || f != ultimo || now - ult > 2000) { if (enviar(f)) { if (!puesto) logf("pantalla: dibujando %s", id.c_str()); puesto = true; ultimo = f; ult = now; } else { logf("pantalla: se desconecto (%lu)", GetLastError()); cerrar(); puesto = false; estado = 0; busca = now + 2000; } } } else if (!on && puesto) { devolver(); puesto = false; }
+      if (on && hid != INVALID_HANDLE_VALUE) { ULONGLONG calma = now - gira < 1500 ? 110 : 45; if (!puesto || (f != ultimo && now - ult >= calma) || now - ult > 2000) {   /* con la rueda en marcha el aparato tiene mas que hacer: menos dibujos */ if (enviar(f)) { if (!puesto) logf("pantalla: dibujando %s", id.c_str()); puesto = true; ultimo = f; ult = now; } else { logf("pantalla: se desconecto (%lu)", GetLastError()); cerrar(); puesto = false; estado = 0; busca = now + 2000; } } } else if (!on && puesto) { devolver(); puesto = false; }
       if (v) { bool todas = now - tPrev > 250; if (todas) tPrev = now; std::map<string, Cuadro> p; for (auto n = nombresP(); *n; n++) if (todas || id == *n) p[*n] = id == *n ? f : dibujar(*n, d, c, ic, can, t, 0, 0); std::lock_guard<std::mutex> k(m); for (auto& x : p) previa[x.first] = x.second; }
       bool quieta = id == "hora" || id == "texto" || ido || (id == "imagen" && img.size() < 2); Sleep(quieta && !v ? 200 : 33);
     }

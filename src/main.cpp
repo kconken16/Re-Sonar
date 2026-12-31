@@ -7,7 +7,7 @@
 #include "pildora.h"
 #include "barra.h"
 #include "act.h"
-#define VER "0.9.7"
+#define VER "0.9.8"
 #include <windowsx.h>
 #include "sonido.h"
 #include <psapi.h>
@@ -103,16 +103,19 @@ static float porRueda(float cur, int de, int a) { return std::clamp(a > de ? cur
 static bool saleDac() { Dev* d = M.defOut(); if (d && d->dac) return true; for (auto& c : M.ch) if (!c.dev.empty()) { Dev* q = M.dev(u16(c.dev)); if (q && q->dac) return true; } return false; }
 // Los audifonos van enchufados al DAC, o son otros y el DAC solo hace de pantalla y rueda. Sin elegir, se mira por donde sale el sonido
 static bool conCable() { const json d = Cfg.value("dac", json::object()); string u = d.is_object() && d.contains("uso") && d["uso"].is_string() ? d["uso"].get<string>() : ""; return u == "cable" || (u != "suelto" && saleDac()); }
-static bool ruedaLibre(const json& dc) {   // true: ya mostro su propio aviso
-  static int ult = -1; static float ac = -1; int v = Rue.hay ? (int)Rue.vol : -1, de = ult; ult = v; if (v < 0 || de < 0 || v == de) return false; string m = dc.is_object() && dc.contains("vrue") && dc["vrue"].is_string() ? dc["vrue"].get<string>() : ""; if (m.empty() || conCable()) return false;
-  if (m == "mix") { if (fabsf(ac - M.mix) > 1) ac = M.mix; ac = porRueda(ac, de, v); int q = (int)lroundf(ac); Cfg["mix"] = q; M.mix = (float)q; M.apply(); SetTimer(Host, T_SAVE, 400, 0); for (View* w : {&Main, &Mini}) post(*w, {{"t", "mix"}, {"v", q}}); Pan.avisoR(true, std::min(100, (100 - q) * 2), std::min(100, q * 2)); return true; }
-  Dev* d = M.defOut(); if (m != "gen" || !d || !d->vol) return false; float g = M.volDe(*d) * 100; if (fabsf(ac - g) > 1) ac = g; const json o = Cfg.value("opt", json::object()); float lim = o.is_object() && o.contains("lim") && o["lim"].is_number() ? o["lim"].get<float>() : 100; ac = std::min(porRueda(ac, de, v), std::max(lim, g)); ponVol(d, roundf(ac)); postState(Main); postState(Mini); Pan.avisoR(false, (int)lroundf(ac), 0); return true; }
+// La rueda en volumen mueve General. Si General sale por el DAC, el propio aparato ya cambia el sonido y aqui solo se ensena; si sale por otros audifonos, se le cambia el volumen a ellos
+static bool unida() { return opt("unir", true); }
+static int techo() { const json o = Cfg.value("opt", json::object()); return o.is_object() && o.contains("lim") && o["lim"].is_number() ? o["lim"].get<int>() : 100; }
+static int girar(int de, int a) {   // devuelve lo que hay que ensenar en la pantalla del DAC
+  static float ac = -1; Dev* d = M.defOut(); if (!unida() || !d || !d->vol) return a; float g = M.volDe(*d) * 100; if (d->dac) return (int)lroundf(g * a / 100);
+  if (fabsf(ac - g) > 1) ac = g; if (de >= 0 && de != a) { ac = std::min(porRueda(ac, de, a), std::max((float)techo(), g)); ponVol(d, roundf(ac)); for (View* w : {&Main, &Mini}) post(*w, {{"t", "gv"}, {"id", u8(d->id)}, {"v", (int)lroundf(ac)}}); } return (int)lroundf(ac); }
 static void paso_rueda() {
-  static ULONGLONG tv = 0, tm = 0; static int cam = -1; static unsigned n = 0; const json d = Cfg.value("dac", json::object()); static int cabA = -1; bool cab = conCable(); if (cab != cabA) { cabA = cab; cam = -1; logf("dac: audifonos %s", cab ? "enchufados al DAC" : "sueltos"); } Rue.mix = cab && (!d.is_object() || d.value("rueda", true)); Rue.usa = true;
+  static ULONGLONG tv = 0, tm = 0; static int cam = -1; static unsigned n = 0; const json d = Cfg.value("dac", json::object()); static int cabA = -1; bool cab = conCable(); if (cab != cabA) { cabA = cab; cam = -1; logf("dac: audifonos %s", cab ? "enchufados al DAC" : "sueltos"); } Rue.mix = !d.is_object() || d.value("rueda", true);   /* encendido en los dos modos: apagarlo y prenderlo en cada cambio trababa el DAC */ static int volA = -1; Rue.usa = true;
   if (++n % 3 == 0) { if (M.generalCambio()) { M.general(); M.apply(); } }
   for (auto& p : Cab.canal) { wstring a = p.second.a; p.second.gan = M.mando(a) * M.deTodos(a); }
   bool on = Rue.mix && Rue.hay; if (on != M.fundido) { M.fundido = on; M.apply(); } float j = on ? Rue.juego / 100.f : 1, c = on ? Rue.chat / 100.f : 1; if (j != M.ruJ || c != M.ruC) { M.ruJ = j; M.ruC = c; M.apply(); }
-  if (tm != Rue.tMix) { tm = Rue.tMix; Pan.avisoR(true, Rue.juego, Rue.chat); } bool libre = ruedaLibre(d); if (tv != Rue.tVol) { tv = Rue.tVol; if (!libre && (cab || !d.is_object() || !d.contains("vrue") || d["vrue"] == "")) Pan.avisoR(false, Rue.vol, 0); } if (int q = Rue.cam; q != cam) { cam = q; json e = Rue.estado(); e["uso"] = cab ? "cable" : "suelto"; post(Main, e); post(Mini, e); }
+  { static int jA = 100, cA = 100; int jj = Rue.juego, cc = Rue.chat; bool mov = jj != jA || cc != cA; jA = jj; cA = cc; if (tm != Rue.tMix || (mov && GetTickCount64() - Dac::gira < 1500)) { tm = Rue.tMix; Pan.avisoR(true, jj, cc); } } { int a = Rue.hay ? (int)Rue.vol : -1; bool aviso = tv != Rue.tVol; tv = Rue.tVol; if (a >= 0 && (aviso || (volA >= 0 && a != volA))) { int q = girar(volA, a); if (aviso || GetTickCount64() - Dac::gira < 1500) Pan.avisoR(false, q, 0); } volA = a; }
+  if (int q = Rue.cam; q != cam) { cam = q; json e = Rue.estado(); e["uso"] = cab ? "cable" : "suelto"; post(Main, e); post(Mini, e); }
 }
 static void listen() { std::set<string> s; for (auto& i : micIds()) s.insert(i); M.listen((Main.show || Mini.show) && opt("oirNivel", true), s); }
 static json flo(const char* k, json def) { return Cfg.contains("flo") && Cfg["flo"].is_object() && Cfg["flo"].contains(k) && Cfg["flo"][k].type() == def.type() ? Cfg["flo"][k] : def; }
@@ -140,7 +143,7 @@ static std::vector<Bateria::Item> lasBat(); static void bateriaBaja(const std::v
 static void alDia() {
   Ex.paso(Cab, elMic(Ex.cm)); std::vector<json> c; { std::lock_guard<std::mutex> k(Ex.m); c.swap(Ex.cola); } for (auto& j : c) post(Main.show ? Main : Mini, j);
   static int bv = 0; if (bv != Bat.cambio) { bv = Bat.cambio; { auto l = lasBat(); bateriaBaja(l); Pil.l = l; } Pil.pintar(); barra(); json b = Bat.estado(); post(Main, b); post(Mini, b); }
-  if (!Pan.usa()) return; Datos d; for (auto& x : lasBat()) d.bat.push_back({x.t, x.p}); if (Rue.hay) { if (Rue.mix) { d.juego = Rue.juego; d.chat = Rue.chat; } else if (const json q = Cfg.value("dac", json::object()); q.is_object() && q.contains("vrue") && q["vrue"] == "mix") { d.juego = std::min(100, (int)lroundf((100 - M.mix) * 2)); d.chat = std::min(100, (int)lroundf(M.mix * 2)); } d.vol = Rue.vol; } const json a = Cfg.value("ch", json::array()); for (auto& x : M.ch) { string ic = "note"; for (auto& q : a) if (q.is_object() && q.value("id", "") == x.id) ic = q.value("ic", "note"); auto pu = Cab.canal.find(x.id); float ni = pu != Cab.canal.end() && !pu->second.de.empty() ? (pu->second.suena ? pu->second.nivel.load() : 0) : x.pk * std::max(0.f, x.v < 0 ? 1 : x.v); d.b.push_back({ic, x.v < 0 ? 100 : (int)lroundf(x.v * 100), ni, x.mute}); d.gen = std::max(d.gen, ni); }
+  if (!Pan.usa()) return; Datos d; for (auto& x : lasBat()) d.bat.push_back({x.t, x.p}); if (Rue.hay) { if (Rue.mix) { d.juego = Rue.juego; d.chat = Rue.chat; } d.vol = Rue.vol; } const json a = Cfg.value("ch", json::array()); for (auto& x : M.ch) { string ic = "note"; for (auto& q : a) if (q.is_object() && q.value("id", "") == x.id) ic = q.value("ic", "note"); auto pu = Cab.canal.find(x.id); float ni = pu != Cab.canal.end() && !pu->second.de.empty() ? (pu->second.suena ? pu->second.nivel.load() : 0) : x.pk * std::max(0.f, x.v < 0 ? 1 : x.v); d.b.push_back({ic, x.v < 0 ? 100 : (int)lroundf(x.v * 100), ni, x.mute}); d.gen = std::max(d.gen, ni); }
   auto n = micNames(); d.mudo = M.micsMuted(micIds()); if (!n.empty()) if (Dev* q = M.dev(u16(n[0].first))) { float g = 0; if (q->vol) q->vol->GetMasterVolumeLevelScalar(&g); d.mic = Cab.mic[0].nivel; d.b.push_back({"mic", (int)lroundf(g * 100), d.mic, d.mudo}); }
   if (Dev* q = M.defOut()) { float l, r; Motor::peak(q->meter.p, l, r); d.gen = std::max({d.gen, l, r}); } { std::lock_guard<std::mutex> k(Pan.m); Pan.dat = d; }
   static int f = 0; if (Pan.ver && Main.show && ++f % 2 == 0) post(Main, Pan.estadoJson());
@@ -236,7 +239,7 @@ static void open(View& v) {
     else { RECT a; SystemParametersInfoW(SPI_GETWORKAREA, 0, &a, 0); int W = std::min<int>(MulDiv(1280, d, 96), a.right - a.left - 40), H = std::min<int>(MulDiv(800, d, 96), a.bottom - a.top - 40); v.w = CreateWindowExW(0, L"ReSonarV", APP, WS_OVERLAPPEDWINDOW, a.left + (a.right - a.left - W) / 2, a.top + (a.bottom - a.top - H) / 2, W, H, 0, 0, HI, 0); look(v.w); if (Tapa) tapar(true); if (opt("encima", false)) SetWindowPos(v.w, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE); } }
   v.show = true; v.hid = 0; v.pide = v.ready ? GetTickCount64() : 0; v.intentos = 0; if (v.ready) post(v, {{"t", "ping"}}); attach(v); if (v.c) v.c->putVisible(TRUE); if (v.mini && FM) { ShowWindow(v.w, SW_SHOWNOACTIVATE); vivo(); } else { ShowWindow(v.w, IsIconic(v.w) ? SW_RESTORE : SW_SHOW); SetForegroundWindow(v.w); } listen(); M.scan(); postState(v); post(v, {{"t", "abierta"}}); if (&v == &Main && Mini.show && !FM) hide(Mini);
 }
-static void hide(View& v) { if (!v.show) return; v.show = false; if (!v.mini) Pan.ver = false; v.hid = GetTickCount64(); ShowWindow(v.w, SW_HIDE); if (v.c) v.c->putVisible(FALSE); if (!v.mini) barra(); listen(); }
+static void hide(View& v) { if (!v.show) return; v.show = false; if (!v.mini) Pan.ver = false; v.hid = GetTickCount64(); if (HWND f = GetFocus(); f && (f == v.w || IsChild(v.w, f))) SetFocus(v.w); if (v.c) v.c->putVisible(FALSE); if (v.mini && GetForegroundWindow() == v.w && Main.show && !IsIconic(Main.w)) SetForegroundWindow(Main.w); ShowWindow(v.w, SW_HIDE);   /* primero suelta el teclado: esconder la ventana con el foco dentro deja colgado al servicio de escritura de Windows */ if (!v.mini) barra(); listen(); }
 static LRESULT CALLBACK HostProc(HWND w, UINT m, WPARAM a, LPARAM l) {
   if (m == TaskbarMsg && m) { tray(NIM_ADD); return 0; }
   switch (m) {

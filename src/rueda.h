@@ -28,8 +28,8 @@ struct Rueda {
   bool pendiente(BYTE op) { std::lock_guard<std::mutex> k(mq); for (auto& c : cola) if (c[1] == op) return true; return false; }
   bool entender(const BYTE* b, int n) {
     if (n < 4) return false; ULONGLONG t = GetTickCount64(); if (b[0] == 7) resp = true;   // si avisa es que esta vivo
-    if (b[0] == 7 && b[1] == 0x25) { vol = aPor(b[2]); modo = 0; tVol = t; cam++; return true; }
-    if (b[0] == 7 && b[1] == 0x45) { if (b[2] > 100 || b[3] > 100) return false; gira(b[2], b[3]); modo = 1; tMix = t; cam++; return true; }
+    if (b[0] == 7 && b[1] == 0x25) { vol = aPor(b[2]); modo = 0; tVol = t; Dac::gira = t; cam++; return true; }
+    if (b[0] == 7 && b[1] == 0x45) { if (b[2] > 100 || b[3] > 100) return false; gira(b[2], b[3]); modo = 1; tMix = t; Dac::gira = t; cam++; return true; }
     if (b[0] == 7) { for (auto& x : lista()) if (b[1] == x.op) { pone(this->*x.v, b[2], x.a, x.b); return true; } return false; }
     if (b[0] == 6 && b[1] == LEE && n >= 19) {
       resp = true; if (b[3] <= 56 && vol != aPor(b[3])) { vol = aPor(b[3]); cam++; } if (!pendiente(GAN)) pone(gan, b[4], 1, 2); if (!pendiente(MIC)) pone(mic, b[17], 1, 10); if (!pendiente(LAT)) pone(lat, b[18], 0, 3);
@@ -40,7 +40,7 @@ struct Rueda {
   struct Lado { HANDLE f = INVALID_HANDLE_VALUE; OVERLAPPED o{}; BYTE b[256]{}; bool espera = false, manda = false; int in = 0, out = 0; };
   static bool escribe(Lado& l, const std::vector<BYTE>& d) { std::vector<BYTE> r(std::max(l.out, 64)); std::copy(d.begin(), d.end(), r.begin()); OVERLAPPED o{}; o.hEvent = CreateEventW(0, TRUE, FALSE, 0); DWORD n = 0; bool ok = WriteFile(l.f, r.data(), (DWORD)l.out, &n, &o) || (GetLastError() == ERROR_IO_PENDING && WaitForSingleObject(o.hEvent, 300) == WAIT_OBJECT_0 && GetOverlappedResult(l.f, &o, &n, FALSE)); if (!ok) CancelIoEx(l.f, &o), GetOverlappedResult(l.f, &o, &n, TRUE); CloseHandle(o.hEvent); return ok; }
   // Las ordenes van por la misma via que la pantalla (FFC0); los avisos pueden llegar por cualquiera
-  static bool manda(std::vector<std::unique_ptr<Lado>>& v, const std::vector<BYTE>& d) { for (auto& l : v) if (l->manda) return escribe(*l, d); return false; }
+  static bool manda(std::vector<std::unique_ptr<Lado>>& v, const std::vector<BYTE>& d) { std::lock_guard<std::mutex> cerrojo(Dac::usb); for (auto& l : v) if (l->manda) return escribe(*l, d); return false; }
   static void abrir(std::vector<std::unique_ptr<Lado>>& v) {
     GUID g; HidD_GetHidGuid(&g); HDEVINFO d = SetupDiGetClassDevsW(&g, 0, 0, DIGCF_PRESENT | DIGCF_DEVICEINTERFACE); if (d == INVALID_HANDLE_VALUE) return; SP_DEVICE_INTERFACE_DATA i{}; i.cbSize = sizeof i;
     for (DWORD k = 0; SetupDiEnumDeviceInterfaces(d, 0, &g, k, &i); k++) {
