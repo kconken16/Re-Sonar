@@ -13,7 +13,7 @@ Cada app con su barra y cada sonido por el aparato que quieras. De cualquier mar
 
 <a href="https://ko-fi.com/keconken"><img src="docs/kofi-es.svg" alt="Invítame un café en Ko-fi" height="44"></a>
 
-https://github.com/user-attachments/assets/85768205-0911-4d9a-b77c-c8066b2fdb3c
+https://github.com/user-attachments/assets/516efda7-e77a-4c1e-af9f-4beba12ec6a3
 
 </div>
 
