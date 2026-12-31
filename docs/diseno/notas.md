@@ -1,18 +1,28 @@
 ### Fixed
-- **Update notice:** if you kept the quick menu floating, Re-Sonar never told you a new version was out. Now it does.
-- **Repeated warning:** if your PC was missing a Windows component, the same warning kept popping up. Now it shows once.
+- **Master:** if a channel played on another device, or you switched to a headset plugged into the DAC, moving Master did nothing. Now it lowers and mutes every channel.
+- **Mute at very low volume:** some apps kept a faint sound. Now they go fully silent.
 
 ### New
-- **Update window:** it opens by itself, shows what changed and updates with one click.
-- **Check updates button:** on the left bar, under Settings.
-- **Channel mix in the quick menu:** slide between two channels without opening the app. Turn it on with the pencil.
+- **One device for all:** pick it in Master and every channel follows. You can still change one by hand.
+- **New Settings:** the version and the update button come first.
+- **Cleaner app:** four buttons on the left instead of ten. Mix, Scenes and Sounds now live together in Studio.
+- **Master and the DAC wheel:** if you want, join them in Settings > Sound, and the fader moves when you turn the wheel. Off by default.
+- **Apps without a channel:** they no longer sit in Master. Use the No channel button to place them.
+
+### Good to know
+- If a channel plays on a different device than Master, it may sound lower than before, because Master now controls it too.
 
 ---
 ### Arreglado
-- **Aviso de update:** si tenías el menú rápido flotando, Re-Sonar nunca te avisaba de una versión nueva. Ahora sí.
-- **Aviso repetido:** si a tu PC le faltaba un componente de Windows, el mismo aviso salía una y otra vez. Ahora sale una sola vez.
+- **General:** si un canal salía por otro aparato, o pasabas a unos audífonos enchufados al DAC, mover General no hacía nada. Ahora baja y silencia todos los canales.
+- **Silencio con el volumen muy bajo:** a algunas apps les quedaba un hilo de sonido. Ahora se callan del todo.
 
 ### Nuevo
-- **Ventana de update:** se abre sola, te dice qué cambió y se actualiza con un clic.
-- **Botón Buscar update:** en la barra izquierda, debajo de Ajustes.
-- **Mezcla en el menú rápido:** pasa de un canal a otro sin abrir el programa. Se activa con el lápiz.
+- **Un aparato para todos:** lo eliges en General y todos los canales lo siguen. Si quieres, cambias uno a mano.
+- **Ajustes nuevos:** la versión y el botón de update salen de primero.
+- **Más limpio:** cuatro botones a la izquierda en vez de diez. Mezcla, Escenas y Sonidos ahora están juntos en Estudio.
+- **General y la rueda del DAC:** si quieres, los unes en Ajustes > Sonido y la barra se mueve al girar la rueda. Viene apagado.
+- **Apps sin canal:** ya no salen dentro de General. Con el botón Sin canal las pones donde quieras.
+
+### Ojo
+- Si un canal sale por un aparato distinto al de General, puede sonar más bajo que antes, porque ahora General también lo controla.

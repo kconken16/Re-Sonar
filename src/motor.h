@@ -67,7 +67,7 @@ static const GUID IID_Policy21 = {0xab3d4648, 0xe242, 0x459f, {0xb0, 0x2f, 0x54,
 struct HStr { HSTRING h = nullptr; HStr() {} HStr(const wstring& s) { WindowsCreateString(s.c_str(), (UINT)s.size(), &h); } ~HStr() { WindowsDeleteString(h); } wstring str() const { UINT n; auto p = WindowsGetStringRawBuffer(h, &n); return wstring(p, n); } };
 template <class T> static Com<T> factory(const wchar_t* cls, const GUID& iid) { Com<T> r; HStr c(cls); RoGetActivationFactory(c.h, iid, (void**)&r); return r; }
 
-struct Dev { wstring id, name; bool in, def; wstring desc, cable; bool vb = false, virt = false, dac = false; float g = 1;   // vb: cable nuestro; virt: no es un aparato real
+struct Dev { wstring id, name; bool in, def; wstring desc, cable; bool vb = false, virt = false, dac = false; float g = 1, gm = 1, puesto = -1;   // g: volumen propio del DAC; gm: lo que General le baja a los otros aparatos; vb: cable nuestro; virt: no es un aparato real
   Com<IMMDevice> d; Com<IAudioEndpointVolume> vol; Com<IAudioMeterInformation> meter; Com<IAudioClient> keep; };
 struct Ses { wstring key, dev; string exe; bool in; bool act = false; DWORD pid; Com<IAudioSessionControl2> c; Com<ISimpleAudioVolume> v; Com<IAudioMeterInformation> m; float set = -1; int mset = -1; bool seen; float base = -1, mio = -1; };
 struct Chan { string id, n; float v = -1; bool mute = false; string dev; float ceder = 0; bool parejo = false; float env = 0, lev = 1, duck = 1, pk = 0; };
@@ -84,19 +84,24 @@ struct Motor {
   static float curva(float v, bool mudo) { return mudo ? 0.f : v * v; }
   bool manda = true; std::map<string, float> bases; bool basesLeidas = false; string der = "discord";
   float mando(const wstring& id) const { auto i = devs.find(id); return i == devs.end() ? 1.f : i->second.g; }
+  float deTodos(const wstring& id) const { auto i = devs.find(id); return i == devs.end() ? 1.f : i->second.gm; }
+  // Un cambio diminuto se ignora, pero el silencio total no: si no, con el volumen muy bajo quedaba un hilo de sonido
+  static bool cambia(float t, float cur, float paso) { return fabsf(t - cur) > paso || (t < .0001f && cur > .0001f); }
+  float maestro() { for (auto& p : devs) { auto& d = p.second; if (d.in || !d.def || d.virt || !d.vol) continue; float v = 1; BOOL m = FALSE; d.vol->GetMasterVolumeLevelScalar(&v); d.vol->GetMute(&m); return curva(v, m); } return 1.f; }
   void guardaBases() { json j = json::object(); for (auto& b : bases) j[b.first] = b.second; wstring p = Dir + L"\\general.json"; if (bases.empty()) { DeleteFileW(p.c_str()); return; } if (FILE* f = _wfopen(p.c_str(), L"wb")) { string s = j.dump(-1, ' ', false, json::error_handler_t::replace); fwrite(s.data(), 1, s.size(), f); fclose(f); } }
   void leeBases() { basesLeidas = true; string s; if (FILE* f = _wfopen((Dir + L"\\general.json").c_str(), L"rb")) { char b[4096]; size_t k; while ((k = fread(b, 1, sizeof b, f))) s.append(b, k); fclose(f); } json j = json::parse(s, nullptr, false); if (j.is_object()) for (auto& i : j.items()) if (i.value().is_number()) bases[i.key()] = std::clamp(i.value().get<float>(), 0.f, 1.f); }
   // cur: volumen de ahora. mio: el ultimo que puso Re-Sonar. base: el que tenia la app
   static float baseDe(float base, float mio, float cur, float g) { return fabsf(cur - mio) < .012f ? base : g > .02f ? std::min(1.f, cur / g) : base; }
   void general(bool soltar = false) {   // apps sin canal, y lo que Re-Sonar mismo toca (canales, sonidos, pruebas)
     if (!basesLeidas) leeBases(); bool cambio = false;
-    for (auto& p : devs) { auto& d = p.second; if (!d.dac) continue; float v = 1; BOOL m = FALSE; if (d.vol) { d.vol->GetMasterVolumeLevelScalar(&v); d.vol->GetMute(&m); } d.g = soltar || !manda ? 1.f : curva(v, m); Com<IAudioSessionManager> a; Com<ISimpleAudioVolume> s; if (d.d && SUCCEEDED(d.d->Activate(__uuidof(IAudioSessionManager), CLSCTX_ALL, nullptr, (void**)&a)) && SUCCEEDED(a->GetSimpleAudioVolume(nullptr, FALSE, &s))) { float q = 1; s->GetMasterVolume(&q); if (fabsf(q - d.g) > .001f) s->SetMasterVolume(d.g, nullptr); } }
+    float todo = soltar ? 1.f : maestro();   // General manda sobre todos los canales, tambien los que salen por otro aparato
+    for (auto& p : devs) { auto& d = p.second; if (d.in || d.virt) continue; if (d.dac) { float v = 1; BOOL m = FALSE; if (d.vol) { d.vol->GetMasterVolumeLevelScalar(&v); d.vol->GetMute(&m); } d.g = soltar || !manda ? 1.f : curva(v, m); } d.gm = d.def ? 1.f : todo; float mia = d.g * d.gm; if (!d.dac && fabsf(mia - d.puesto) < .0005f) continue; d.puesto = mia; Com<IAudioSessionManager> a; Com<ISimpleAudioVolume> s; if (d.d && SUCCEEDED(d.d->Activate(__uuidof(IAudioSessionManager), CLSCTX_ALL, nullptr, (void**)&a)) && SUCCEEDED(a->GetSimpleAudioVolume(nullptr, FALSE, &s))) { float q = 1; s->GetMasterVolume(&q); if (cambia(mia, q, .001f)) s->SetMasterVolume(mia, nullptr); } }
     for (auto& p : ses) { auto& s = p.second; if (s.in || !s.v) continue; Chan* c = chanOf(s.exe); if (c && c->v >= 0 && !soltar) { s.base = -1; if (bases.erase(s.exe)) cambio = true; continue; } float g = mando(s.dev); auto b = bases.find(s.exe); if (g > .999f && s.base < 0 && b == bases.end()) continue; if (c && c->v >= 0) continue; float cur = 1; s.v->GetMasterVolume(&cur);
-      if (s.base < 0) s.base = b != bases.end() ? b->second : cur; else s.base = baseDe(s.base, s.mio, cur, g); float t = std::clamp(s.base * g, 0.f, 1.f); if (fabsf(t - cur) > .003f) s.v->SetMasterVolume(t, nullptr); s.mio = t;
+      if (s.base < 0) s.base = b != bases.end() ? b->second : cur; else s.base = baseDe(s.base, s.mio, cur, g); float t = std::clamp(s.base * g, 0.f, 1.f); if (cambia(t, cur, .003f)) s.v->SetMasterVolume(t, nullptr); s.mio = t;
       if (g > .999f) { s.base = -1; if (bases.erase(s.exe)) cambio = true; } else if (b == bases.end() || fabsf(b->second - s.base) > .004f) { bases[s.exe] = s.base; cambio = true; } }
     if (cambio) guardaBases();
   }
-  bool generalCambio() { bool r = false; for (auto& p : devs) { auto& d = p.second; if (!d.dac || !d.vol) continue; float v = 1; BOOL m = FALSE; d.vol->GetMasterVolumeLevelScalar(&v); d.vol->GetMute(&m); r |= fabsf((manda ? curva(v, m) : 1.f) - d.g) > .0005f; } return r; }
+  bool generalCambio() { bool r = false; float todo = maestro(); for (auto& p : devs) { auto& d = p.second; if (d.in || d.virt) continue; r |= fabsf((d.def ? 1.f : todo) - d.gm) > .0005f; if (!d.dac || !d.vol) continue; float v = 1; BOOL m = FALSE; d.vol->GetMasterVolumeLevelScalar(&v); d.vol->GetMute(&m); r |= fabsf((manda ? curva(v, m) : 1.f) - d.g) > .0005f; } return r; }
   float ruJ = 1, ruC = 1; float mix = 50; string balA = "trabajo", balB = "discord"; bool visible = false, dirty = true; ULONGLONG talk = 0; string lastState;
 
   void start() {
@@ -197,7 +202,7 @@ struct Motor {
   float bal(const string& id) const { return id == balA ? std::min(1.f, (100 - mix) / 50) : id == balB ? std::min(1.f, mix / 50) : 1.f; }
   void apply() {
     for (auto& p : ses) { auto& s = p.second; if (s.in || !s.v) continue; Chan* c = chanOf(s.exe); if (!c) continue;
-      if (c->v >= 0) { float t = std::clamp(c->v * bal(c->id) * lado(c->id) * c->duck * c->lev * mando(s.dev), 0.f, 1.f); if (fabsf(t - s.set) > .004f) { s.v->SetMasterVolume(t, nullptr); s.set = t; } }
+      if (c->v >= 0) { float t = std::clamp(c->v * bal(c->id) * lado(c->id) * c->duck * c->lev * mando(s.dev) * deTodos(s.dev), 0.f, 1.f); if (cambia(t, s.set, .004f)) { s.v->SetMasterVolume(t, nullptr); s.set = t; } }
       if ((s.mset < 0 && c->mute) || (s.mset >= 0 && s.mset != (int)c->mute)) { s.v->SetMute(c->mute, nullptr); } s.mset = c->mute; }
   }
   // Se guarda que rutas puso el programa para poder devolverlas
@@ -236,7 +241,7 @@ struct Motor {
     for (auto& c : ch) { float t = c.ceder > 0 && on && c.id != "trabajo" ? 1 - c.ceder : 1; c.duck += (t - c.duck) * (t < c.duck ? .2f : .04f); if (fabsf(c.duck - t) < .01f) c.duck = t; if (false && c.pk > .01f) { c.env += (c.pk - c.env) * (c.pk > c.env ? .25f : .01f); float g = std::clamp(.38f / std::max(c.env, .01f), .3f, 1.f); c.lev += (g - c.lev) * (g < c.lev ? .2f : .015f); } }
     apply(); if (!want) return nullptr; auto R = [](float x) { return (int)lroundf(std::min(1.f, x) * 1000); };
     json a = json::object(), d = json::object(); for (auto& p : lv) if (p.second.first > .0005f || p.second.second > .0005f) a[p.first] = {R(p.second.first), R(p.second.second)};
-    for (auto& p : devs) { auto& v = p.second; if (v.in ? !v.keep : !v.def) continue; float l, r; peak(v.meter.p, l, r); d[u8(v.id)] = {R(l), R(r)}; } return {{"t", "lv"}, {"a", a}, {"d", d}, {"k", on}};
+    for (auto& p : devs) { auto& v = p.second; bool suya = false; if (!v.in && !v.def) for (auto& c : ch) suya |= !c.dev.empty() && u16(c.dev) == v.id; if (v.in ? !v.keep : !v.def && !suya) continue; float l, r; peak(v.meter.p, l, r); d[u8(v.id)] = {R(l), R(r)}; } return {{"t", "lv"}, {"a", a}, {"d", d}, {"k", on}};
   }
   // ---- sonido envolvente del propio Windows: Sonic (gratis) o Dolby Atmos si esta instalado
   json spatial(const wstring& id, int set) {   // set: -1 solo leer, 0 apagar, 1 Sonic, 2 Dolby

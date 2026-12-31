@@ -26,12 +26,12 @@ def todas(b):
     for L in ('en', 'es'):
         botones(b, L)
         for t in ('Cristal', 'OLED'):
-            p = pagina(b, L, t); foto(p, f'mezcla-{t}-{L}'); clic(p, '#tabs button[data-act=mas], #rail .mz') if 0 else None
+            p = pagina(b, L, t); foto(p, f'mezcla-{t}-{L}'); (clic(p, '#rail [data-go=ajustes]'), p.evaluate("recv({t:'vidrio',v:true,ver:'%s'});recv({t:'act',e:6})" % re.search(r"VER = '([^']+)'", open(os.path.join(D, 'generar.py'), encoding='utf8').read())[1]), p.clock.run_for(500), foto(p, f'sobre-{L}'), clic(p, '#rail [data-go=mezcla]')) if t == 'Cristal' else None; clic(p, '#tabs button[data-act=mas], #rail .mz') if 0 else None
             if t == 'Cristal':
                 aviso(p, L)
                 clic(p, 'section .hd[data-go="ch:juego"]'); clic(p, '[data-plan]:nth-of-type(8)'); foto(p, f'canal-{L}')
                 clic(p, '#tabs [data-go="mic:i1"]'); clic(p, '[data-mr]'); p.clock.run_for(5300); clic(p, '[data-plan]:nth-of-type(6)'); foto(p, f'micro-{L}')
-                clic(p, '#rail [data-go=dac]'); foto(p, f'dac-{L}'); modos(p, L)
+                clic(p, '#rail [data-go=audif]'); clic(p, '[data-go=dac]'); foto(p, f'dac-{L}'); modos(p, L)
             p.close()
         for t in ('Cristal', 'OLED'): p = pagina(b, L, t, 2, 400, 560, True); h = p.evaluate("document.querySelector('.mn').offsetHeight+18"); p.set_viewport_size({'width': 400, 'height': int(h)}); p.clock.run_for(300); foto(p, f'mini-{t}-{L}'); p.close()
 def arrastra(b):

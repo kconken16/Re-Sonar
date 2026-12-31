@@ -7,7 +7,7 @@
 #include "pildora.h"
 #include "barra.h"
 #include "act.h"
-#define VER "0.9.5"
+#define VER "0.9.6"
 #include <windowsx.h>
 #include "sonido.h"
 #include <psapi.h>
@@ -55,7 +55,13 @@ static void look(HWND w) {   // barra oscura y, en Cristal, el fondo desenfocado
   string t = "Grafito"; if (Cfg.contains("opt") && Cfg["opt"].is_object()) t = Cfg["opt"].value("tema", t); Cristal = t == "Cristal"; BOOL d = TRUE; DwmSetWindowAttribute(w, 20, &d, 4); COLORREF c = t == "OLED" ? 0 : t == "Cristal" ? 0xFFFFFFFF : RGB(5, 5, 5); DwmSetWindowAttribute(w, 35, &c, 4);
   int back = t == "Cristal" ? 3 : 1; DwmSetWindowAttribute(w, 38, &back, 4); MARGINS m = t == "Cristal" ? MARGINS{-1, -1, -1, -1} : MARGINS{0, 0, 0, 0}; DwmExtendFrameIntoClientArea(w, &m); InvalidateRect(w, 0, TRUE); aclarar(w, t == "Cristal" ? .86f : 1);
 }
-static void ponVol(Dev* d, float v) { M.devVol(d, v / 100); if (d && d->dac && M.generalCambio()) { M.general(); M.apply(); } }
+// Deja en el registro donde quedo General y la rueda del DAC, cuando dejan de moverse
+static void apuntaVol() {
+  static int g = -1, r = -1, pg = -1, pr = -1; static wstring id; Dev* d = M.defOut(); int a = -1; if (d && d->vol) { float v = 0; BOOL m = FALSE; d->vol->GetMasterVolumeLevelScalar(&v); d->vol->GetMute(&m); a = m ? 0 : (int)lroundf(v * 100); }
+  if (a == pg && a >= 0 && (a != g || d->id != id)) { g = a; id = d->id; logf("general: %d %% en %s", a, u8(d->name).c_str()); } pg = a;
+  int q = Rue.hay ? (int)Rue.vol : -1; if (q == pr && q >= 0 && q != r) { r = q; logf("dac: rueda al %d %%", q); } pr = q;
+}
+static void ponVol(Dev* d, float v) { M.devVol(d, v / 100); if (d && M.generalCambio()) { M.general(); M.apply(); } }
 // ---- atajos: los de Ajustes los reserva Windows; los de voz se leen sin quitarle la tecla al juego
 static UINT teclaVk(const string& s) { size_t i = s.rfind('+'); string k = i == string::npos || i + 1 == s.size() ? s : s.substr(i + 1); if (k.size() == 1 && isalnum((unsigned char)k[0])) return toupper(k[0]); if (k.size() > 1 && k[0] == 'F' && isdigit((unsigned char)k[1])) return VK_F1 + std::clamp(atoi(k.c_str() + 1), 1, 24) - 1; static const std::map<string, UINT> E = {{"↑", VK_UP}, {"↓", VK_DOWN}, {"←", VK_LEFT}, {"→", VK_RIGHT}, {"Espacio", VK_SPACE}}; auto e = E.find(k); return e == E.end() ? 0 : e->second; }
 static const char* const TK[4] = {"mics", "menu", "sub", "baj"};
@@ -105,7 +111,7 @@ static void paso_rueda() {
   static ULONGLONG tv = 0, tm = 0; static int cam = -1; static unsigned n = 0; const json d = Cfg.value("dac", json::object()); static int cabA = -1; bool cab = conCable(); if (cab != cabA) { cabA = cab; cam = -1; logf("dac: audifonos %s", cab ? "enchufados al DAC" : "sueltos"); } Rue.mix = cab && (!d.is_object() || d.value("rueda", true)); Rue.usa = true;
   if (++n % 3 == 0) { bool q = opt("dacvol", true); if (q != M.manda || M.generalCambio()) { M.manda = q; M.general(); M.apply(); } }
   bool on = Rue.mix && Rue.hay; float j = on ? Rue.juego / 100.f : 1, c = on ? Rue.chat / 100.f : 1; if (j != M.ruJ || c != M.ruC) { M.ruJ = j; M.ruC = c; M.apply(); }
-  if (tm != Rue.tMix) { tm = Rue.tMix; Pan.avisoR(true, Rue.juego, Rue.chat); } bool libre = ruedaLibre(d); if (tv != Rue.tVol) { tv = Rue.tVol; if (!libre && (cab || !d.is_object() || !d.contains("vrue") || d["vrue"] == "")) Pan.avisoR(false, Rue.vol, 0); } if (int q = Rue.cam; q != cam) { cam = q; json e = Rue.estado(); e["uso"] = cab ? "cable" : "suelto"; post(Main, e); }
+  if (tm != Rue.tMix) { tm = Rue.tMix; Pan.avisoR(true, Rue.juego, Rue.chat); } bool libre = ruedaLibre(d); if (tv != Rue.tVol) { tv = Rue.tVol; if (!libre && (cab || !d.is_object() || !d.contains("vrue") || d["vrue"] == "")) Pan.avisoR(false, Rue.vol, 0); } if (int q = Rue.cam; q != cam) { cam = q; json e = Rue.estado(); e["uso"] = cab ? "cable" : "suelto"; post(Main, e); post(Mini, e); }
 }
 static void listen() { std::set<string> s; for (auto& i : micIds()) s.insert(i); M.listen((Main.show || Mini.show) && opt("oirNivel", true), s); }
 static json flo(const char* k, json def) { return Cfg.contains("flo") && Cfg["flo"].is_object() && Cfg["flo"].contains(k) && Cfg["flo"][k].type() == def.type() ? Cfg["flo"][k] : def; }
@@ -147,7 +153,7 @@ static void onMsg(View& v, const json& j) {
   else if (t == "mics") muteMics(j.value("m", false));
   else if (t == "sp") post(v, M.spatial(u16(j.value("id", "")), j.value("set", -1)));
   else if (t == "rutas0") { M.resetRoutes(); M.scan(); postState(v); }
-  else if (t == "win") { string u = j.value("u", ""); if (u == "color") ShellExecuteW(0, L"open", L"ms-settings:colors", 0, 0, SW_SHOW); if (u == "sonido") ShellExecuteW(0, L"open", L"ms-settings:sound", 0, 0, SW_SHOW); if (u == "dolby") ShellExecuteW(0, L"open", L"ms-windows-store://pdp/?productid=9N0866FS04W8", 0, 0, SW_SHOW); if (u == "carpeta") ShellExecuteW(0, L"open", Dir.c_str(), 0, 0, SW_SHOW); }
+  else if (t == "win") { string u = j.value("u", ""); if (u == "color") ShellExecuteW(0, L"open", L"ms-settings:colors", 0, 0, SW_SHOW); if (u == "sonido") ShellExecuteW(0, L"open", L"ms-settings:sound", 0, 0, SW_SHOW); if (u == "dolby") ShellExecuteW(0, L"open", L"ms-windows-store://pdp/?productid=9N0866FS04W8", 0, 0, SW_SHOW); if (u == "kofi") ShellExecuteW(0, L"open", L"https://ko-fi.com/keconken", 0, 0, SW_SHOW); if (u == "github") ShellExecuteW(0, L"open", L"https://github.com/kconken16/Re-Sonar", 0, 0, SW_SHOW); if (u == "carpeta") ShellExecuteW(0, L"open", Dir.c_str(), 0, 0, SW_SHOW); }
   else if (t == "abrir") open(Main);
   else if (t == "rapido") rapido();
   else if (t == "alto" && v.mini && v.w) { UINT dpi = GetDpiForWindow(v.w); RECT a; SystemParametersInfoW(SPI_GETWORKAREA, 0, &a, 0); int w = MulDiv(400, dpi, 96), h = std::min<int>(MulDiv(j.value("h", 480), dpi, 96), a.bottom - a.top - 24); POINT p; if (FM && sitio("menu", p)) { HMONITOR q = MonitorFromPoint({p.x + 40, p.y + 20}, MONITOR_DEFAULTTONEAREST); MONITORINFO i{}; i.cbSize = sizeof i; GetMonitorInfoW(q, &i); p.x = std::clamp<LONG>(p.x, i.rcWork.left, std::max(i.rcWork.left, i.rcWork.right - w)); p.y = std::clamp<LONG>(p.y, i.rcWork.top, std::max(i.rcWork.top, i.rcWork.bottom - h)); SetWindowPos(v.w, HWND_TOPMOST, p.x, p.y, w, h, SWP_NOACTIVATE); return; } SetWindowPos(v.w, HWND_TOPMOST, a.right - w - 12, a.bottom - h - 12, w, h, SWP_NOACTIVATE); }
@@ -243,7 +249,7 @@ static LRESULT CALLBACK HostProc(HWND w, UINT m, WPARAM a, LPARAM l) {
       if (a == T_TEC) { mirarAtajos(); return 0; } if (a == T_LV) paso_rueda();
       if (a == T_LV) { bool vis = (Main.show && !IsIconic(Main.w) && Main.ready) || (Mini.show && Mini.ready); static int skip = 0; bool work = vis || Pan.usa(); for (auto& c : M.ch) work |= c.parejo || c.ceder > 0; if (!work && ++skip % 16) return 0; json j = M.tick(vis); alDia(); if (vis && j.contains("d")) for (auto& x : Cab.mic) if (x.suena && !x.caido && j["d"].contains(u8(x.de))) { int q[2]; static int va[2][2] = {}; for (int k = 0; k < 2; k++) { q[k] = (int)lroundf(std::min(1.f, (k ? x.vivo : x.sale).exchange(0)) * 1000); int& u = va[&x - Cab.mic][k]; if (!q[k]) q[k] = u * 3 / 4; u = q[k]; } j["d"][u8(x.de)] = {q[0], q[0], q[1]}; /* sale a las apps, entra */ }
         if (vis) { json c = json::object(); static std::map<string, std::array<int, 2>> an; for (auto& x : Cab.canal) if (!x.second.de.empty()) { int q[2] = {(int)lroundf(std::min(1.f, x.second.saL.exchange(0)) * 1000), (int)lroundf(std::min(1.f, x.second.saR.exchange(0)) * 1000)}; auto& u = an[x.first]; for (int k = 0; k < 2; k++) { if (!x.second.suena) q[k] = 0; else if (!q[k]) q[k] = u[k] * 3 / 4; u[k] = q[k]; } float g = M.mando(x.second.a); c[x.first] = {(int)(q[0] * g), (int)(q[1] * g)}; } if (!c.empty()) j["c"] = c; }   /* lo que de verdad pasa por el canal */ if (vis) { if (Main.show) post(Main, j); if (Mini.show) post(Mini, j); } }
-      if (a == T_SCAN) { static int min = 0; if (++min % 20 == 0) Cab.recuerdaVoz(); latido(Main); latido(Mini); if (FM) vivo(); Pil.arriba(); Cab.paso(M, micNames()); M.scan(); M.general(); trayState(); aLaVista(); barra(); Mal = M.salidaMal(); buscaSola(); { static int ac = -1; if (int c = Act.cam; c != ac) { ac = c; post(Main, Act.estado()); } } for (View* v : {&Main, &Mini}) if (v->show) { static string last[2]; string s = estadoM(false).dump(-1, ' ', false, json::error_handler_t::replace); string& o = last[v->mini]; if (s != o) { o = s; postState(*v); listen(); } } else if (v->c && v->hid && GetTickCount64() - v->hid > 45000) drop(*v); }   // oculta: la interfaz se descarga y queda solo el motor
+      if (a == T_SCAN) { static int min = 0; if (++min % 20 == 0) Cab.recuerdaVoz(); latido(Main); latido(Mini); if (FM) vivo(); Pil.arriba(); Cab.paso(M, micNames()); M.scan(); M.general(); apuntaVol(); trayState(); aLaVista(); barra(); Mal = M.salidaMal(); buscaSola(); { static int ac = -1; if (int c = Act.cam; c != ac) { ac = c; post(Main, Act.estado()); } } for (View* v : {&Main, &Mini}) if (v->show) { static string last[2]; string s = estadoM(false).dump(-1, ' ', false, json::error_handler_t::replace); string& o = last[v->mini]; if (s != o) { o = s; postState(*v); listen(); } } else if (v->c && v->hid && GetTickCount64() - v->hid > 45000) drop(*v); }   // oculta: la interfaz se descarga y queda solo el motor
       if (a == T_SAVE) { KillTimer(w, T_SAVE); saveCfg(); } return 0;
     case WM_ENDSESSION: if (a) { DeleteFileW(file(L"abierto").c_str()); saveCfg(); M.ruJ = M.ruC = 1; M.general(true); M.apply(); Rue.parar(); Pan.parar(); Bat.parar(); Cab.parar(M); } return 0;
     case WM_DESTROY: Act.parar(); Ape.parar(); Pil.cerrar(); Bar.cerrar(); DeleteFileW(file(L"abierto").c_str()); M.ruJ = M.ruC = 1; M.general(true); M.apply(); Rue.parar(); Pan.parar(); Bat.parar(); Cab.parar(M); tray(NIM_DELETE); saveCfg(); PostQuitMessage(0); return 0;
