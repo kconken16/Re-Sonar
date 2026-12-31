@@ -15,8 +15,13 @@ def foto(p, n): p.clock.run_for(300); p.wait_for_timeout(220); p.screenshot(path
 def modos(p, L):
     clic(p, '[data-dtb=rueda]')
     for k in ('cable', 'suelto'): p.evaluate("k=>recv({t:'dacs',uso:k,hay:true,gg:false,lat:2,mic:8,gan:2,tras:1,bri:7,apag:2,modo:1,vol:70,j:60,c:100})", k); clic(p, f'.usg [data-uso={k}]'); p.clock.run_for(9000); foto(p, f'modo-{k}-{L}')
+def botones(b, L):   # el interruptor de la barra izquierda, de cerca
+    p = pagina(b, L, 'Cristal', 5); p.add_style_tag(content='#rail .uso{padding:9px 7px 11px!important;border-radius:20px;background:#0d1230}')
+    for k in ('cable', 'suelto'): p.evaluate("k=>recv({t:'dacs',uso:k,hay:true,gg:false,lat:2,mic:8,gan:2,tras:1,bri:7,apag:2,modo:1,vol:70,j:100,c:100})", k); clic(p, f'#rail [data-uso={k}]'); p.clock.run_for(9000); p.wait_for_timeout(200); p.locator('#rail .uso').screenshot(path=f'{T}/boton-{k}-{L}.png', omit_background=True)
+    p.close()
 def todas(b):
     for L in ('en', 'es'):
+        botones(b, L)
         for t in ('Cristal', 'OLED'):
             p = pagina(b, L, t); foto(p, f'mezcla-{t}-{L}'); clic(p, '#tabs button[data-act=mas], #rail .mz') if 0 else None
             if t == 'Cristal':

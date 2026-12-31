@@ -63,7 +63,7 @@ This is the real one, showing a GIF from Re-Sonar:
 <img src="docs/modos.png" alt="A switch for a headset plugged into the DAC, or a separate headset with the DAC as screen and wheel" width="100%">
 
 - **Fourteen screens:** your mix, the song playing, radar, needles, time, batteries, your PC, your own image or GIF, and more.
-- **Two modes:** headset plugged into the DAC, or any other headset with the DAC as screen and wheel. The switch is on the left bar.
+- **Two modes:** headset plugged into the DAC, or any other headset with the DAC as screen and wheel. The switch is under the logo.
 - **The wheel:** ChatMix with the channel you choose. If your headset isn't plugged into the DAC, it can move your mix or the master volume.
 - **The rest:** sidetone, gain, microphone volume, brightness and rear output.
 

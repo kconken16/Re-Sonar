@@ -63,7 +63,7 @@ Y este es el de verdad, con un GIF puesto desde Re-Sonar:
 <img src="docs/modos-es.png" alt="Un interruptor para audífonos enchufados al DAC, o audífonos aparte con el DAC como pantalla y rueda" width="100%">
 
 - **Catorce pantallas:** tu mezcla, la canción que suena, radar, agujas, hora, baterías, tu PC, tu propia imagen o GIF, y más.
-- **Dos modos:** audífonos enchufados al DAC, o cualquier otro con el DAC como pantalla y rueda. El interruptor está en la barra izquierda.
+- **Dos modos:** audífonos enchufados al DAC, o cualquier otro con el DAC como pantalla y rueda. El interruptor está debajo del logo.
 - **La rueda:** ChatMix con el canal que elijas. Si no tienes los audífonos en el DAC, puede mover tu mezcla o el volumen general.
 - **Lo demás:** sidetone, ganancia, volumen del micrófono, brillo y salida trasera.
 
