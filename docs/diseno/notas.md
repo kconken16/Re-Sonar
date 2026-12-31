@@ -1,18 +1,16 @@
 ### Fixed
-- **Garbled DAC screen:** if you use a GameDAC Gen 2, switching between Solo and Direct could leave its own text ("USB-1", "96kHz/24bit") mixed with the Re-Sonar picture. Now it cleans up in a moment.
-- **With SteelSeries GG open:** Re-Sonar lets go of the DAC screen, so the two programs no longer draw over each other.
+- **Installer without sound:** if Re-Sonar was open when you updated, it sent the installer's sound to a channel and it was lost halfway. Now it plays straight on your headphones, to the end.
+- **"ctfmon.exe - Fail Fast Exception" window:** on some PCs this Windows error showed up when closing the quick menu or choosing the language in the installer. It comes from the Windows typing service, and Re-Sonar no longer uses it. If you still see it, tell me.
+- **Logo edges:** the logo in the installer had a dark line and jagged points. Now it is clean.
 
 ### New
-- **Burn-in protection:** the picture on the DAC moves a little all the time and refreshes every 5 minutes. It helps if you leave a GIF or an image on. No system removes the risk completely, so rotating several is still best.
-- **New sound:** when the app opens and while it installs, played with real instruments.
-- **Update notice with a picture:** from this version on, each notice inside the app shows its own picture and color.
+- **Installer with your channels' lights:** a bar for each channel fills up as it installs, with the logo in shadow until everything is ready.
 
 ---
 ### Arreglado
-- **Pantalla del DAC revuelta:** si usas un GameDAC Gen 2, pasar de Aparte a Directo podía dejar sus propios textos ("USB-1", "96kHz/24bit") mezclados con el dibujo de Re-Sonar. Ahora se limpia en un momento.
-- **Con SteelSeries GG abierto:** Re-Sonar suelta la pantalla del DAC, para que los dos programas no dibujen uno encima del otro.
+- **Instalador sin sonido:** si Re-Sonar estaba abierto al actualizar, mandaba el sonido del instalador a un canal y se perdía a mitad. Ahora suena directo por tus audífonos, hasta el final.
+- **Ventana "ctfmon.exe - Fail Fast Exception":** en algunas PC salía este error de Windows al cerrar el menú rápido o al elegir el idioma en el instalador. Viene del servicio de escritura de Windows, y Re-Sonar ya no lo usa. Si te sigue saliendo, dímelo.
+- **Bordes del logo:** en el instalador, el logo tenía un filo oscuro y puntas dentadas. Ahora se ve limpio.
 
 ### Nuevo
-- **Cuidado contra el quemado:** la imagen del DAC se mueve un poco todo el tiempo y se refresca cada 5 minutos. Ayuda si dejas un GIF o una imagen puesta. Ningún sistema quita el riesgo por completo: rotar varias sigue siendo lo mejor.
-- **Sonido nuevo:** al abrir el programa y mientras se instala, tocado con instrumentos de verdad.
-- **Aviso con imagen:** desde esta versión, cada aviso dentro del programa trae su imagen y su color.
+- **Instalador con las luces de tus canales:** una barra por canal se va llenando mientras se instala, con el logo en sombra hasta que todo está listo.

@@ -7,7 +7,9 @@
 #include <shlobj.h>
 #include <dwmapi.h>
 #include <thread>
+#include "sonido.h"
 #define WM_WEB (WM_APP + 1)
+static Sonido Son;
 static HINSTANCE HI; static HWND Win; static WvController* Ctl; static WvCore* Web; static wstring Prog, Exe; static bool Trabajando = false, Reinicio = false, SinWeb = false; static std::vector<string> Mal; static bool En = false;
 static string tr(const char* es, const char* en) { return En ? en : es; }
 
@@ -73,7 +75,7 @@ static void instalar(bool win, bool esc) {
   const wchar_t* R = L"Software\\Microsoft\\Windows\\CurrentVersion\\Run"; wstring orden = L"\"" + Exe + L"\" --bandeja"; if (win) reg(HKEY_CURRENT_USER, R, L"Re-Sonar", orden); else { HKEY h; if (!RegOpenKeyExW(HKEY_CURRENT_USER, R, 0, KEY_SET_VALUE, &h)) { RegDeleteValueW(h, L"Re-Sonar"); RegCloseKey(h); } }
   if (cuantos(1) && cableRapido()) Reinicio = true;
   if (Reinicio) reg(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\CurrentVersion\\RunOnce", L"ReSonarPrimera", L"\"" + Exe + L"\"");
-  const wchar_t* U = L"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Re-Sonar"; reg(HKEY_LOCAL_MACHINE, U, L"DisplayName", L"Re-Sonar"); reg(HKEY_LOCAL_MACHINE, U, L"DisplayVersion", L"0.9.9"); reg(HKEY_LOCAL_MACHINE, U, L"DisplayIcon", Exe); reg(HKEY_LOCAL_MACHINE, U, L"Publisher", L"Re-Sonar"); reg(HKEY_LOCAL_MACHINE, U, L"InstallLocation", Prog); reg(HKEY_LOCAL_MACHINE, U, L"UninstallString", L"\"" + Exe + L"\" --desinstalar");
+  const wchar_t* U = L"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Re-Sonar"; reg(HKEY_LOCAL_MACHINE, U, L"DisplayName", L"Re-Sonar"); reg(HKEY_LOCAL_MACHINE, U, L"DisplayVersion", L"0.9.10"); reg(HKEY_LOCAL_MACHINE, U, L"DisplayIcon", Exe); reg(HKEY_LOCAL_MACHINE, U, L"Publisher", L"Re-Sonar"); reg(HKEY_LOCAL_MACHINE, U, L"InstallLocation", Prog); reg(HKEY_LOCAL_MACHINE, U, L"UninstallString", L"\"" + Exe + L"\" --desinstalar");
   if (Mal.empty() || GetFileAttributesW(Exe.c_str()) != INVALID_FILE_ATTRIBUTES) quitarBulla();
   Sleep(600); logf("instalador: %d fallas, reinicio %d", (int)Mal.size(), Reinicio); avisar({{"t", "fin"}, {"mal", Mal}, {"reinicio", Reinicio}}); Trabajando = false; CoUninitialize();
 }
@@ -83,13 +85,14 @@ static string Auto;   // la abrio el programa para actualizarse: "es" o "en"
 static bool hayRun() { HKEY h; bool r = false; if (!RegOpenKeyExW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\CurrentVersion\\Run", 0, KEY_QUERY_VALUE, &h)) { r = !RegQueryValueExW(h, L"Re-Sonar", 0, 0, 0, 0); RegCloseKey(h); } return r; }
 static bool hayLnk() { wchar_t p[MAX_PATH]; return SUCCEEDED(SHGetFolderPathW(0, CSIDL_COMMON_DESKTOPDIRECTORY, 0, 0, p)) && GetFileAttributesW((wstring(p) + L"\\Re-Sonar.lnk").c_str()) != INVALID_FILE_ATTRIBUTES; }
 static void orden(const json& j) {
-  string t = j.value("t", ""); if (t == "listo" && !Auto.empty()) avisar({{"t", "auto"}, {"lang", Auto}, {"win", hayRun()}, {"esc", hayLnk()}}); if (t == "instalar" && !Trabajando) { Trabajando = true; En = j.value("lang", "es") == "en"; reg(HKEY_CURRENT_USER, L"Software\\Re-Sonar", L"Idioma", En ? L"en" : L"es"); std::thread(instalar, j.value("win", true), j.value("esc", true)).detach(); }
+  string t = j.value("t", ""); if (t == "son") { Son.toca(j.value("k", ""), j.value("v", 1.f), j.value("p", 0.f)); return; } if (t == "listo") { for (int i = 0; i < 40 && !Son.listo; i++) Sleep(25); avisar({{"t", "son"}, {"ok", (bool)Son.listo}}); } if (t == "listo" && !Auto.empty()) avisar({{"t", "auto"}, {"lang", Auto}, {"win", hayRun()}, {"esc", hayLnk()}}); if (t == "instalar" && !Trabajando) { Trabajando = true; En = j.value("lang", "es") == "en"; reg(HKEY_CURRENT_USER, L"Software\\Re-Sonar", L"Idioma", En ? L"en" : L"es"); std::thread(instalar, j.value("win", true), j.value("esc", true)).detach(); }
   if (t == "cerrar" || t == "abrir" || t == "reiniciar") { if (t == "abrir") abrirApp(); if (t == "reiniciar") reiniciar(); DestroyWindow(Win); }
 }
 static void sinWeb() {   // sin WebView2: lo mismo con ventanas simples
   if (SinWeb) return; SinWeb = true; if (MessageBoxW(Win, L"Se instalarán Re-Sonar y sus cables de audio.\nPuede tardar unos minutos.\n\n¿Continuar?", L"Re-Sonar", MB_YESNO | MB_ICONQUESTION) != IDYES) { DestroyWindow(Win); return; } Trabajando = true; std::thread(instalar, true, true).detach();
 }
 static void web() {
+  SetEnvironmentVariableW(L"WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", L"--disable-features=TSFImeSupport,StylusHandwritingWin");   // sin el servicio de escritura de Windows (ctfmon.exe), que en algunas PC falla y saca una ventana de error; se sigue escribiendo igual
   wstring p = Prog + L"\\WebView2Loader.dll"; sacar(11, p); typedef HRESULT(__stdcall * Fn)(LPCWSTR, LPCWSTR, IUnknown*, IUnknown*); HMODULE m = LoadLibraryExW(p.c_str(), 0, LOAD_WITH_ALTERED_SEARCH_PATH); Fn fn = m ? (Fn)(void*)GetProcAddress(m, "CreateCoreWebView2EnvironmentWithOptions") : nullptr;
   auto* cb = new WvCall<HRESULT, WvEnv*>([](HRESULT h, WvEnv* e) { if (FAILED(h) || !e) { sinWeb(); return; }
     auto* c2 = new WvCall<HRESULT, WvController*>([](HRESULT h, WvController* c) { if (FAILED(h) || !c) { sinWeb(); return; } Ctl = c; c->AddRef(); c->getCore(&Web); WvSettings* s; if (SUCCEEDED(Web->getSettings(&s))) { s->putDevTools(FALSE); s->putMenus(FALSE); s->putStatus(FALSE); s->putZoom(FALSE); s->Release(); }
@@ -109,9 +112,9 @@ static LRESULT CALLBACK Proc(HWND w, UINT m, WPARAM a, LPARAM l) {
 }
 int WINAPI wWinMain(HINSTANCE h, HINSTANCE, LPWSTR cmd, int) {
   if (wcsstr(cmd, L"--actualiza")) Auto = wcsstr(cmd, L"--actualiza en") ? "en" : "es";
-  HI = h; CreateMutexW(0, TRUE, L"Local\\ReSonarInstalador"); if (GetLastError() == ERROR_ALREADY_EXISTS) return 0; SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2); OleInitialize(0); wchar_t b[MAX_PATH]; SHGetFolderPathW(0, CSIDL_APPDATA, 0, 0, b); Dir = wstring(b) + L"\\Re-Sonar"; CreateDirectoryW(Dir.c_str(), 0); logf("---- instalador 0.9.9");
+  HI = h; CreateMutexW(0, TRUE, L"Local\\ReSonarInstalador"); if (GetLastError() == ERROR_ALREADY_EXISTS) return 0; SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2); OleInitialize(0); wchar_t b[MAX_PATH]; SHGetFolderPathW(0, CSIDL_APPDATA, 0, 0, b); Dir = wstring(b) + L"\\Re-Sonar"; CreateDirectoryW(Dir.c_str(), 0); logf("---- instalador 0.9.10");
   SHGetFolderPathW(0, CSIDL_PROGRAM_FILES, 0, 0, b); Prog = wstring(b) + L"\\Re-Sonar"; Exe = Prog + L"\\Re-Sonar.exe"; if (!CreateDirectoryW(Prog.c_str(), 0) && GetLastError() != ERROR_ALREADY_EXISTS) { MessageBoxW(0, L"No se pudo crear la carpeta de Re-Sonar.", L"Re-Sonar", MB_ICONERROR); return 1; }
   WNDCLASSW c{}; c.hInstance = h; c.lpfnWndProc = Proc; c.lpszClassName = L"ReSonarI"; c.hIcon = LoadIconW(h, MAKEINTRESOURCEW(1)); c.hCursor = LoadCursor(0, IDC_ARROW); RegisterClassW(&c); UINT d = GetDpiForSystem(); DWORD st = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX; RECT r{0, 0, MulDiv(900, d, 96), MulDiv(580, d, 96)}; AdjustWindowRectExForDpi(&r, st, FALSE, 0, d); int W = r.right - r.left, H = r.bottom - r.top;
-  Win = CreateWindowExW(0, L"ReSonarI", L"Re-Sonar", st, (GetSystemMetrics(SM_CXSCREEN) - W) / 2, (GetSystemMetrics(SM_CYSCREEN) - H) / 2, W, H, 0, 0, h, 0); BOOL k = TRUE; DwmSetWindowAttribute(Win, 20, &k, 4); COLORREF co = RGB(0, 0, 0); DwmSetWindowAttribute(Win, 35, &co, 4); ShowWindow(Win, SW_SHOW); web();
-  MSG m; while (GetMessageW(&m, 0, 0, 0) > 0) { TranslateMessage(&m); DispatchMessageW(&m); } return 0;
+  Win = CreateWindowExW(0, L"ReSonarI", L"Re-Sonar", st, (GetSystemMetrics(SM_CXSCREEN) - W) / 2, (GetSystemMetrics(SM_CYSCREEN) - H) / 2, W, H, 0, 0, h, 0); BOOL k = TRUE; DwmSetWindowAttribute(Win, 20, &k, 4); COLORREF co = RGB(0, 0, 0); DwmSetWindowAttribute(Win, 35, &co, 4); ShowWindow(Win, SW_SHOW); Son.empezar(h); web();
+  MSG m; while (GetMessageW(&m, 0, 0, 0) > 0) { TranslateMessage(&m); DispatchMessageW(&m); } ShowWindow(Win, SW_HIDE); Son.parar(); return 0;
 }

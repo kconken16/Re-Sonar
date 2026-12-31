@@ -7,7 +7,7 @@
 #include "pildora.h"
 #include "barra.h"
 #include "act.h"
-#define VER "0.9.9"
+#define VER "0.9.10"
 #include <windowsx.h>
 #include "sonido.h"
 #include <psapi.h>
@@ -199,6 +199,7 @@ static void latido(View& v) {
 static void attach(View& v) {
   if (v.c || v.busy || !v.w) return; v.busy = true;
   if (!Env) { if (EnvBusy) { v.busy = false; return; } EnvBusy = true; static decltype(&CreateEventW) dummy; (void)dummy;
+    SetEnvironmentVariableW(L"WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", L"--disable-features=TSFImeSupport,StylusHandwritingWin");   // sin el servicio de escritura de Windows (ctfmon.exe), que en algunas PC falla y saca una ventana de error; se sigue escribiendo igual
     typedef HRESULT(__stdcall * Fn)(LPCWSTR, LPCWSTR, IUnknown*, IUnknown*); static Fn fn = nullptr; if (!fn) { wstring p = file(L"WebView2Loader.dll"); HRSRC r = FindResourceW(HI, MAKEINTRESOURCEW(11), RT_RCDATA); if (FILE* f = _wfopen(p.c_str(), L"wb")) { fwrite(LockResource(LoadResource(HI, r)), 1, SizeofResource(HI, r), f); fclose(f); } if (HMODULE m = LoadLibraryExW(p.c_str(), 0, LOAD_WITH_ALTERED_SEARCH_PATH)) fn = (Fn)(void*)GetProcAddress(m, "CreateCoreWebView2EnvironmentWithOptions"); }
     int ge = Gen; auto* cb = new WvCall<HRESULT, WvEnv*>([ge](HRESULT h, WvEnv* e) { if (ge != Gen) return; EnvBusy = false; Main.busy = Mini.busy = false; if (FAILED(h) || !e) { logf("WebView2: entorno %08lx", h); noWeb(); return; } Env = e; e->AddRef(); if (Main.w && Main.show) attach(Main); if (Mini.w && Mini.show) attach(Mini); });
     HRESULT h = fn ? fn(nullptr, file(L"web").c_str(), nullptr, cb) : E_FAIL; cb->Release(); if (FAILED(h)) { EnvBusy = false; v.busy = false; logf("WebView2 no arranca: %08lx", h); noWeb(); } return; }

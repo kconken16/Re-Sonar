@@ -4,8 +4,13 @@
 11 RCDATA "../src/WebView2Loader.dll"
 20 RCDATA "../out/Re-Sonar.exe"
 21 RCDATA "../out/ruido.zip"
+30 RCDATA "son/i-ping.wav"
+31 RCDATA "son/i-sube.wav"
+32 RCDATA "son/i-boom.wav"
+33 RCDATA "son/i-senal.wav"
+34 RCDATA "son/i-falta.wav"
 1 24 "../prep/p.manifest"
 1 VERSIONINFO
-FILEVERSION 0,9,9,0
-PRODUCTVERSION 0,9,9,0
-{ BLOCK "StringFileInfo" { BLOCK "0c0a04b0" { VALUE "FileDescription", "Instalar Re-Sonar" VALUE "FileVersion", "0.9.9" VALUE "ProductName", "Re-Sonar" VALUE "ProductVersion", "0.9.9" } } BLOCK "VarFileInfo" { VALUE "Translation", 0x0c0a, 1200 } }
+FILEVERSION 0,9,10,0
+PRODUCTVERSION 0,9,10,0
+{ BLOCK "StringFileInfo" { BLOCK "0c0a04b0" { VALUE "FileDescription", "Instalar Re-Sonar" VALUE "FileVersion", "0.9.10" VALUE "ProductName", "Re-Sonar" VALUE "ProductVersion", "0.9.10" } } BLOCK "VarFileInfo" { VALUE "Translation", 0x0c0a, 1200 } }

@@ -7,9 +7,9 @@
 **El mezclador de audio para los que están cansados de Sonar.**<br>
 Cada app con su barra y cada sonido por el aparato que quieras. De cualquier marca. Gratis.
 
-<img src="docs/b-version-es.svg" alt="versión 0.9.9 beta"> <img src="docs/b-windows-es.svg" alt="Windows 11"> <img src="docs/b-windows10-es.svg" alt="Windows 10: sin probar"> <img src="docs/b-linux-es.svg" alt="Linux: todavía no"> <img src="docs/b-dac-es.svg" alt="GameDAC Gen 2"> <img src="docs/b-update-es.svg" alt="se actualiza en el programa"> <img src="docs/b-precio-es.svg" alt="gratis">
+<img src="docs/b-version-es.svg" alt="versión 0.9.10 beta"> <img src="docs/b-windows-es.svg" alt="Windows 11"> <img src="docs/b-windows10-es.svg" alt="Windows 10: sin probar"> <img src="docs/b-linux-es.svg" alt="Linux: todavía no"> <img src="docs/b-dac-es.svg" alt="GameDAC Gen 2"> <img src="docs/b-update-es.svg" alt="se actualiza en el programa"> <img src="docs/b-precio-es.svg" alt="gratis">
 
-<a href="../../releases/latest"><b>Descargar Re-Sonar 0.9.9</b></a>
+<a href="../../releases/latest"><b>Descargar Re-Sonar 0.9.10</b></a>
 
 <a href="https://ko-fi.com/keconken"><img src="docs/kofi-es.svg" alt="Invítame un café en Ko-fi" height="44"></a>
 
@@ -96,7 +96,7 @@ Flota encima del juego y te avisa antes de que algo se te apague.
 Cada parche te llega dentro del programa. Una ventana te dice qué cambió, le das un clic y se actualiza. También puedes buscar en Ajustes > Sobre. Antes de instalar comprueba que el archivo sea idéntico al publicado aquí.
 
 ## Descárgalo
-<a href="../../releases/latest"><img src="docs/descarga-es.png" alt="Descargar Re-Sonar 0.9.9" width="100%"></a>
+<a href="../../releases/latest"><img src="docs/descarga-es.png" alt="Descargar Re-Sonar 0.9.10" width="100%"></a>
 
 1. Descarga el instalador desde [Releases](../../releases/latest) y ábrelo.
 2. Elige español o inglés y pulsa **Instalar**. Si Windows pregunta por un controlador de VB-Audio, acéptalo.
