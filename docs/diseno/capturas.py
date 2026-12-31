@@ -37,6 +37,15 @@ def todas(b):
                 clic(p, '#rail [data-go=audif]'); clic(p, '[data-go=dac]'); foto(p, f'dac-{L}'); modos(p, L)
             p.close()
         for t in ('Cristal', 'OLED'): p = pagina(b, L, t, 2, 400, 560, True); h = p.evaluate("document.querySelector('.mn').offsetHeight+18"); p.set_viewport_size({'width': 400, 'height': int(h)}); p.clock.run_for(300); foto(p, f'mini-{t}-{L}'); p.close()
+def alta(b):   # la interfaz a 2,5 veces su tamano, para las imagenes en perspectiva
+    for L in ('en', 'es'):
+        p = pagina(b, L, 'OLED', 2.5); foto(p, f'h-mezcla-{L}'); clic(p, 'section .hd[data-go="ch:juego"]'); clic(p, '[data-plan]:nth-of-type(8)'); foto(p, f'h-canal-{L}')
+        clic(p, '#tabs [data-go="mic:i1"]'); clic(p, '[data-mr]'); p.clock.run_for(5300); clic(p, '[data-plan]:nth-of-type(6)'); foto(p, f'h-micro-{L}'); clic(p, '#rail [data-go=audif]'); clic(p, '[data-go=dac]'); foto(p, f'h-dac-{L}')
+        clic(p, '[data-dtb=rueda]')
+        for k in ('cable', 'suelto'): p.evaluate("k=>recv({t:'dacs',uso:k,hay:true,gg:false,lat:2,mic:8,gan:2,tras:1,bri:7,apag:2,modo:1,vol:70,j:60,c:100})", k); clic(p, f'.usg [data-uso={k}]'); p.clock.run_for(9000); foto(p, f'h-modo-{k}-{L}')
+        clic(p, '#rail [data-go=mezcla]') if p.query_selector('#rail [data-go=mezcla]') else None; aviso2(p, L); p.close()
+def aviso2(p, L):
+    ver = re.search(r"VER = '([^']+)'", open(os.path.join(D, 'generar.py'), encoding='utf8').read())[1]; p.route('https://raw.githubusercontent.com/**', lambda r: r.fulfill(path=os.path.join(os.path.dirname(D), r.request.url.split('/docs/')[1].split('#')[0]))); p.evaluate("([v,n])=>recv({t:'act',e:2,v,n})", [ver, cuerpo(ver)]); p.clock.run_for(1500); p.wait_for_timeout(700); p.clock.run_for(800); p.locator('.mv3').screenshot(path=f'{T}/h-pop-{L}.png', omit_background=True)
 def arrastra(b):
     """La mezcla en movimiento, transparente: subir una barra, pasar una app de canal y elegir otro aparato"""
     for L in ('en', 'es'):
