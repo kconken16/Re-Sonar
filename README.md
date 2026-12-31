@@ -13,7 +13,7 @@ Each app on its own fader, each sound on the device you want. Any brand. Free.
 
 <a href="https://ko-fi.com/keconken"><img src="docs/kofi.svg" alt="Buy me a coffee on Ko-fi" height="44"></a>
 
-https://github.com/user-attachments/assets/c220e593-840c-4e9a-8b11-ebcecd810876
+https://github.com/user-attachments/assets/516efda7-e77a-4c1e-af9f-4beba12ec6a3
 
 </div>
 
