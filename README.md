@@ -7,9 +7,9 @@
 **The audio mixer for people who are tired of Sonar.**<br>
 Each app on its own fader, each sound on the device you want. Any brand. Free.
 
-<img src="docs/b-version.svg" alt="version 0.9.3 beta"> <img src="docs/b-windows.svg" alt="Windows 11"> <img src="docs/b-windows10.svg" alt="Windows 10: not tested yet"> <img src="docs/b-linux.svg" alt="Linux: not yet"> <img src="docs/b-dac.svg" alt="GameDAC Gen 2"> <img src="docs/b-update.svg" alt="updates inside the app"> <img src="docs/b-precio.svg" alt="free">
+<img src="docs/b-version.svg" alt="version 0.9.4 beta"> <img src="docs/b-windows.svg" alt="Windows 11"> <img src="docs/b-windows10.svg" alt="Windows 10: not tested yet"> <img src="docs/b-linux.svg" alt="Linux: not yet"> <img src="docs/b-dac.svg" alt="GameDAC Gen 2"> <img src="docs/b-update.svg" alt="updates inside the app"> <img src="docs/b-precio.svg" alt="free">
 
-<a href="../../releases/latest"><b>Download Re-Sonar 0.9.3</b></a>
+<a href="../../releases/latest"><b>Download Re-Sonar 0.9.4</b></a>
 
 https://github.com/user-attachments/assets/e1303fa7-9ef0-4597-89c1-b41bbc7b5712
 
@@ -60,7 +60,10 @@ This is the real one, showing a GIF from Re-Sonar:
 
 <img src="docs/dac-real.gif" alt="A real GameDAC Gen 2 on a desk, with an image sent by Re-Sonar on its screen" width="100%">
 
+<img src="docs/modos.png" alt="A switch for a headset plugged into the DAC, or a separate headset with the DAC as screen and wheel" width="100%">
+
 - **Fourteen screens:** your mix, the song playing, radar, needles, time, batteries, your PC, your own image or GIF, and more.
+- **Two modes:** headset plugged into the DAC, or any other headset with the DAC as screen and wheel. The switch is on the left bar.
 - **The wheel:** ChatMix with the channel you choose. If your headset isn't plugged into the DAC, it can move your mix or the master volume.
 - **The rest:** sidetone, gain, microphone volume, brightness and rear output.
 
@@ -90,7 +93,7 @@ It floats over your game and warns you before something dies on you.
 Each patch reaches you inside the app. The button shows up at the top, you click it and it updates. Before installing, it checks that the file is identical to the one published here.
 
 ## Get it
-<a href="../../releases/latest"><img src="docs/descarga.png" alt="Download Re-Sonar 0.9.3" width="100%"></a>
+<a href="../../releases/latest"><img src="docs/descarga.png" alt="Download Re-Sonar 0.9.4" width="100%"></a>
 
 1. Download the installer from [Releases](../../releases/latest) and open it.
 2. Pick English or Spanish and press **Install**. If Windows asks about a VB-Audio driver, accept it.

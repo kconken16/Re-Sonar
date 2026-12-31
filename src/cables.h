@@ -56,6 +56,9 @@ struct Puente {
       o[i * 2] = l; o[i * 2 + 1] = r;
     }
   }
+  // Los relojes de dos aparatos nunca son iguales: se quitan o se repiten 2 ms fundiendo, sin chasquido
+  static UINT32 encoge(std::vector<float>& o, UINT32 got, UINT32 corte) { UINT32 q = got - corte; for (UINT32 i = 0; i < q; i++) { float t = (float)i / q; for (int k = 0; k < 2; k++) o[i * 2 + k] = o[i * 2 + k] * (1 - t) + o[(i + corte) * 2 + k] * t; } return q; }
+  static UINT32 estira(std::vector<float>& o, UINT32 got, UINT32 corte) { UINT32 q = got + corte; o.resize(q * 2); for (UINT32 i = q; i-- > corte;) { float t = i < got ? (float)(i - corte) / (got - corte) : 1; for (int k = 0; k < 2; k++) o[i * 2 + k] = (t < 1 ? o[i * 2 + k] * (1 - t) : 0) + o[(i - corte) * 2 + k] * t; } return q; }
   void correr(bool eco) {
     CoInitializeEx(nullptr, COINIT_MULTITHREADED); HRESULT hr = S_OK; WAVEFORMATEX* fi = nullptr;
     {
@@ -69,11 +72,11 @@ struct Puente {
       listo = listo && SUCCEEDED(hr) && (!eco || ok(ci->Initialize(AUDCLNT_SHAREMODE_SHARED, AUDCLNT_STREAMFLAGS_LOOPBACK, 2000000, 0, fi, nullptr))) && ok(cs->Initialize(AUDCLNT_SHAREMODE_SHARED, AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM | AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY, 2000000, 0, &fo, nullptr))
         && ok(ci->GetService(__uuidof(IAudioCaptureClient), (void**)&cap)) && ok(cs->GetService(__uuidof(IAudioRenderClient), (void**)&ren)) && ok(cs->GetBufferSize(&total)) && ok(ci->Start());
       if (listo) {
-        DWORD tarea = 0; HANDLE pro = AvSetMmThreadCharacteristicsW(L"Pro Audio", &tarea); if (!pro) SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_TIME_CRITICAL); Reloj reloj; int cortes = 0; ULONGLONG cuenta = GetTickCount64();
-        const UINT32 ms = fo.nSamplesPerSec / 1000, corte = ms * 2; const UINT32 holgura = ms * (eco ? 25 : 12); UINT32 base = ms * 20, tope = base + holgura; bool anda = false; ULONGLONG ultimo = GetTickCount64(); std::vector<float> o;
+        DWORD tarea = 0; HANDLE pro = AvSetMmThreadCharacteristicsW(L"Pro Audio", &tarea); if (!pro) SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_TIME_CRITICAL); Reloj reloj; int cortes = 0, quita = 0, pone = 0, dicho = 0; ULONGLONG cuenta = GetTickCount64();
+        const UINT32 ms = fo.nSamplesPerSec / 1000, corte = ms * 2; const UINT32 holgura = ms * (eco ? 25 : 12); UINT32 base = ms * 20, tope = base + holgura; bool anda = false, callado = false; ULONGLONG ultimo = GetTickCount64(); std::vector<float> o;
         auto poner = [&](const float* p, UINT32 n) { BYTE* b; if (ok(ren->GetBuffer(n, &b))) { if (p) memcpy(b, p, n * 8); ok(ren->ReleaseBuffer(n, p ? 0 : AUDCLNT_BUFFERFLAGS_SILENT)); } };
         while (!fin && SUCCEEDED(hr)) {
-          reloj.ms(anda ? 3 : 8); UINT32 n = 0; if (GetTickCount64() - cuenta > 60000) { cuenta = GetTickCount64(); if (float d = 20 * log10f(std::max(fx.sv.sube, .01f)); !eco && fx.sv.sube > 1.05f && fabsf(d - dbDicho) > 3) dbDicho = d, logf("%s: voz baja, la subo %.0f dB", quienSoy.c_str(), 20 * log10f(fx.sv.sube)); if (cortes) logf("%s: %d cortes en un minuto, colchon %d ms", quienSoy.c_str(), cortes, (int)(base / ms)); cortes = 0; }
+          reloj.ms(anda ? 3 : 8); UINT32 n = 0; if (GetTickCount64() - cuenta > 60000) { cuenta = GetTickCount64(); if (float d = 20 * log10f(std::max(fx.sv.sube, .01f)); !eco && fx.sv.sube > 1.05f && fabsf(d - dbDicho) > 3) dbDicho = d, logf("%s: voz baja, la subo %.0f dB", quienSoy.c_str(), 20 * log10f(fx.sv.sube)); if (cortes) logf("%s: %d cortes en un minuto, colchon %d ms", quienSoy.c_str(), cortes, (int)(base / ms)); if (int z = pone - quita; abs(z) > 1 && !dicho) dicho = 1, logf("%s: su reloj va %s que el del cable, lo ajusto (%d por minuto)", quienSoy.c_str(), z > 0 ? "mas lento" : "mas rapido", abs(z)); cortes = quita = pone = 0; }
           while (!fin && ok(cap->GetNextPacketSize(&n)) && n) {
             BYTE* in; DWORD fl = 0; UINT32 got = 0; if (!ok(cap->GetBuffer(&in, &got, &fl, nullptr, nullptr))) break; if (!got) { cap->ReleaseBuffer(0); break; }
             bool mudo = fl & AUDCLNT_BUFFERFLAGS_SILENT; if (mudo) o.assign(got * 2, 0.f); else estereo((const float*)in, got, fi->nChannels, eco, o); ok(cap->ReleaseBuffer(got));
@@ -82,13 +85,12 @@ struct Puente {
             if (!eco) { float x = 0; for (UINT32 i = 0; i < got * 2; i++) x = std::max(x, fabsf(o[i])); if (x > vivo) vivo = x; antes(o, got); } if (usaFx) fx.pasar(o.data(), (int)got, (float)fo.nSamplesPerSec); if (!eco) despues(o, got); { float x = 0, y = 0; for (UINT32 i = 0; i < got * 2; i += 2) { x = std::max(x, fabsf(o[i])); y = std::max(y, fabsf(o[i + 1])); } nivel = std::max(x, y); if (x > sale) sale = x; if (x > saL) saL = x; if (y > saR) saR = y; } UINT32 cola = 0; if (!ok(cs->GetCurrentPadding(&cola))) break;
             if (!anda) { if (cola) { ok(cs->Reset()); cola = 0; } }
             if (cola < ms * 2) { if (anda && ++cortes % 3 == 0 && base < ms * 60) { base += ms * 10; tope = base + holgura; } poner(nullptr, base); cola += base; }   // colchon para que no se corte
-            if (cola > tope && got > corte * 2) {   // los relojes no son iguales: se quitan 2 ms fundiendo, sin chasquido
-              UINT32 q = got - corte; for (UINT32 i = 0; i < q; i++) { float t = (float)i / q; for (int k = 0; k < 2; k++) o[i * 2 + k] = o[i * 2 + k] * (1 - t) + o[(i + corte) * 2 + k] * t; } got = q;
-            }
+            if (cola > tope && got > corte * 2) got = encoge(o, got, corte), quita++;
+            else if (anda && cola < base * 3 / 5 && got > corte * 2) got = estira(o, got, corte), pone++;   // el aparato va mas lento que el cable: sin esto el colchon se vaciaba y la voz se cortaba cada par de minutos
             retraso = retraso * .95f + .05f * ((float)cola / ms + 10); if (SUCCEEDED(hr) && got <= total - cola) poner(o.data(), got);
-            if (!anda && SUCCEEDED(hr)) { ok(cs->Start()); anda = true; }
+            if (!anda && SUCCEEDED(hr)) { ok(cs->Start()); anda = true; if (callado) callado = false, logf("%s: vuelve la senal", quienSoy.c_str()); }
           }
-          if (anda && GetTickCount64() - ultimo > 5000) { cs->Stop(); anda = false; }
+          if (anda && GetTickCount64() - ultimo > 5000) { cs->Stop(); anda = false; if (!eco && !callado) callado = true, logf("%s: sin senal, silenciado en el aparato", quienSoy.c_str()); }
           suena = anda;
         }
         ci->Stop(); cs->Stop(); if (pro) AvRevertMmThreadCharacteristics(pro);

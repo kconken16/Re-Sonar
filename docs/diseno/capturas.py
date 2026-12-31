@@ -12,6 +12,9 @@ def pagina(b, L='es', tema='OLED', esc=1.6, w=1280, h=800, mini=False):
     p.add_init_script(m); u = html(); p.goto(u.replace('ui.html', 'mini.html') + '#mini' if mini else u); p.clock.run_for(1500); p.evaluate("recv({t:'vidrio',v:true})"); p.wait_for_timeout(250); p.clock.run_for(700); return p
 clic = lambda p, s: (p.evaluate("s=>document.querySelector(s).click()", s), p.clock.run_for(500))
 def foto(p, n): p.clock.run_for(300); p.wait_for_timeout(220); p.screenshot(path=f'{T}/{n}.png', omit_background=True)
+def modos(p, L):
+    clic(p, '[data-dtb=rueda]')
+    for k in ('cable', 'suelto'): p.evaluate("k=>recv({t:'dacs',uso:k,hay:true,gg:false,lat:2,mic:8,gan:2,tras:1,bri:7,apag:2,modo:1,vol:70,j:60,c:100})", k); clic(p, f'.usg [data-uso={k}]'); p.clock.run_for(9000); foto(p, f'modo-{k}-{L}')
 def todas(b):
     for L in ('en', 'es'):
         for t in ('Cristal', 'OLED'):
@@ -20,7 +23,7 @@ def todas(b):
                 p.evaluate("recv({t:'act',e:2,v:'0.9.4'})"); p.clock.run_for(300); foto(p, f'update-{L}'); p.evaluate("recv({t:'act',e:0})")
                 clic(p, 'section .hd[data-go="ch:juego"]'); clic(p, '[data-plan]:nth-of-type(8)'); foto(p, f'canal-{L}')
                 clic(p, '#tabs [data-go="mic:i1"]'); clic(p, '[data-mr]'); p.clock.run_for(5300); clic(p, '[data-plan]:nth-of-type(6)'); foto(p, f'micro-{L}')
-                clic(p, '#rail [data-go=dac]'); foto(p, f'dac-{L}')
+                clic(p, '#rail [data-go=dac]'); foto(p, f'dac-{L}'); modos(p, L)
             p.close()
         for t in ('Cristal', 'OLED'): p = pagina(b, L, t, 2, 400, 560, True); h = p.evaluate("document.querySelector('.mn').offsetHeight+18"); p.set_viewport_size({'width': 400, 'height': int(h)}); p.clock.run_for(300); foto(p, f'mini-{t}-{L}'); p.close()
 def arrastra(b):

@@ -107,7 +107,7 @@ struct Motor {
   static wstring full(const wstring& id, bool in) { return L"\\\\?\\SWD#MMDEVAPI#" + id + (in ? L"#{2eef81be-33fa-4800-9670-1cd474972c3f}" : L"#{e6327cad-dcec-4949-ae8a-991e976a79d2}"); }
   static string exeOf(DWORD pid, wstring& path) {
     if (!pid) return "sistema"; HANDLE h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid); if (!h) return ""; wchar_t b[1024]; DWORD n = 1024; BOOL ok = QueryFullProcessImageNameW(h, 0, b, &n); CloseHandle(h); if (!ok) return "";
-    path = b; wstring e = path.substr(path.find_last_of(L'\\') + 1); for (auto& c : e) c = towlower(c); return u8(e);
+    path = b; wstring e = path.substr(path.find_last_of(L'\\') + 1); for (auto& c : e) c = towlower(c); if (e.size() > 4 && e.compare(e.size() - 4, 4, L".old") == 0) e.replace(e.size() - 4, 4, L".exe"); return u8(e);   // Discord se renombra a .old al actualizarse: sigue siendo el mismo
   }
   static string nameOf(const wstring& path, const string& exe) {
     DWORD z, n = GetFileVersionInfoSizeW(path.c_str(), &z); if (n) { std::vector<BYTE> b(n); if (GetFileVersionInfoW(path.c_str(), 0, n, b.data())) { struct L { WORD l, c; }* t; UINT k; if (VerQueryValueW(b.data(), L"\\VarFileInfo\\Translation", (void**)&t, &k) && k >= 4) { wchar_t q[80]; swprintf(q, 80, L"\\StringFileInfo\\%04x%04x\\FileDescription", t->l, t->c); wchar_t* s; if (VerQueryValueW(b.data(), q, (void**)&s, &k) && k > 1) { wstring r(s); if (r.size() && r.size() < 34) return u8(r); } } } }
@@ -180,7 +180,7 @@ struct Motor {
     return {{"k", cable ? "cable" : "fija"}, {"n", d ? u8(d->name) : ""}, {"a", fija ? u8(i->second.name) : buena.empty() ? "" : devs.count(buena) ? u8(devs[buena].name) : ""}}; }
   bool arreglaSalida() { veces = 0; auto i = devs.find(u16(salida)); if (i != devs.end() && !i->second.in && !i->second.virt) return ponSalida(i->first); if (devs.count(buena)) return ponSalida(buena); for (auto& d : devs) if (!d.second.in && !d.second.virt) return ponSalida(d.first); return false; }
   json state(bool icons) {
-    json d = json::array(), a = json::object(); for (auto& p : devs) { auto& v = p.second; if (v.virt) continue; float g = 0; BOOL m = FALSE; if (v.vol) { v.vol->GetMasterVolumeLevelScalar(&g); v.vol->GetMute(&m); } d.push_back({{"id", u8(v.id)}, {"n", u8(v.name)}, {"in", v.in}, {"def", v.def}, {"v", (int)lroundf(g * 100)}, {"m", (bool)m}}); }
+    json d = json::array(), a = json::object(); for (auto& p : devs) { auto& v = p.second; if (v.virt) continue; float g = 0; BOOL m = FALSE; if (v.vol) { v.vol->GetMasterVolumeLevelScalar(&g); v.vol->GetMute(&m); } d.push_back({{"id", u8(v.id)}, {"n", u8(v.name)}, {"in", v.in}, {"def", v.def}, {"v", (int)lroundf(g * 100)}, {"m", (bool)m}, {"dac", v.dac}}); }
     for (auto& p : ses) { auto& s = p.second; auto& o = a[s.exe]; if (o.is_null()) { o = {{"n", info[s.exe]["n"]}, {"out", false}, {"in", false}, {"v", 100}}; if (icons) o["i"] = info[s.exe]["i"]; } for (auto& k : cab) if (!s.in && k.second == s.dev) o["ch"] = k.first; if (s.in) { o["in"] = true; string md = u8(s.dev); for (auto& k : micv) if (k.second == s.dev) md = k.first; o["mic"] = md; } else { float g = 1; if (s.v) s.v->GetMasterVolume(&g); if (s.base >= 0) g = s.base; o["out"] = true; o["v"] = (int)lroundf(g * 100); } }
     json cj = json::object(); for (auto& k : cab) { auto i = devs.find(k.second); if (i != devs.end()) cj[k.first] = u8(i->second.desc); }
     return {{"t", "st"}, {"d", d}, {"a", a}, {"rutas", (bool)pol}, {"cab", cj}};

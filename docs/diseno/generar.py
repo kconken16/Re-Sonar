@@ -2,7 +2,7 @@
 En cada version nueva basta con cambiar VER y correr: generar.py descarga insignias"""
 import os, sys, json, subprocess
 from playwright.sync_api import sync_playwright
-VER = '0.9.3'
+VER = '0.9.4'
 D = os.path.dirname(os.path.abspath(__file__)); DOC = os.path.dirname(D); T = os.path.join(D, 'tmp'); os.makedirs(T, exist_ok=True); solo = sys.argv[1:]; hacer = lambda n: not solo or n in solo
 MARCA = '<path fill="#f5f5f6" d="M-21-46H21V-10H13L6-26L-3 8L-10-10H-21z"/><path fill="#2ee07f" d="M21 46H-21V2H-15L-4 26L7-8L13 2H21z"/><path fill="#2ee07f" d="M-34-30h7v20h-7zM27-30h7v20h-7zM-34 7h7v23h-7zM27 0h7v30h-7z"/><path fill="#a6ffd0" d="M-47-15h7v30h-7zM40-15h7v30h-7z"/>'
 LOGO = lambda z, fondo='#0b0b0c': f'<svg width="{z}" height="{z}" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="{fondo}"/><g transform="translate(32 32) scale(.5)">{MARCA}</g></svg>'
@@ -12,6 +12,7 @@ SOL = aura('#ffd15c', '#19c7e8', '#ff2f7e', '#ff7a45,#e8437f 38%,#8a3bdc 68%', '
 X = {'': dict(L='en', lema='Your sound.<br>Your devices.<br>No limits.', chips=['GameDAC Gen 2', 'Free', 'Glass and OLED'], bajar='Download', gratis='Free. Windows 11.', nuevo='New update',
   adios='Say goodbye<br>to Sonar', adiosp='You will never need it again.', pasos=['Turn off or uninstall Sonar', 'Install Re-Sonar', 'Plug in whatever you want'], gifs=['Raise what you want to hear', 'Drag an app to another channel', 'Pick a device for each channel'],
   menu='Your quick menu,<br>on any screen', menup='Got more than one monitor? Leave it floating on the side. It is see-through and stays on top of your game.', formas=[('Button', 'in the app'), ('Icon', 'next to the clock'), ('Ctrl+Alt+B', 'from any game')],
+  mod='Plugged in,<br>or on its own', modp='One switch, and the DAC changes sides.', modd=[('Straight to the DAC', 'Its own ChatMix, volume, sidetone and microphone.'), ('DAC on its own', 'Your wireless headset plays. The DAC is your screen and your wheel.')],
   efe='Hear it<br>your way', efep='8D that spins around you, 3D, heavy bass, footsteps, cinema and concert. Each channel has its own.', mic='Sound the way<br>you sound', micp='One button sets your level and removes the noise. Then record five seconds and hear the difference.',
   bat='Battery,<br>always in sight', cris='You like it<br>see-through?', crisp='There you go. The Glass theme lets your wallpaper show, blurred, behind the whole window.', oled='True black', oledp='Got an OLED or LED monitor? This theme leaves the background fully dark. Only your sound lights up.', upd='Install it<br>once', updp='Every patch reaches you inside the app. The button shows up at the top. One click and it updates.',
   dt='Your GameDAC<br>Gen 2, alive', dp='Fourteen screens, sidetone, gain and ChatMix.', flu=['Your apps', 'Your channels', 'Your devices'], ch=['Music', 'Game', 'Chat', 'Media'], dev=['Speakers', 'GameDAC Gen 2', 'Bluetooth earbuds', 'USB headset'], fl='Any brand. Any mix.', soc='The mixer Sonar should have been', dia=['Headset', 'Mouse', 'Controller', 'Earbuds'],
@@ -19,6 +20,7 @@ X = {'': dict(L='en', lema='Your sound.<br>Your devices.<br>No limits.', chips=[
  '-es': dict(L='es', lema='Tu sonido.<br>Tus aparatos.<br>Sin límites.', chips=['GameDAC Gen 2', 'Gratis', 'Cristal y OLED'], bajar='Descargar', gratis='Gratis. Windows 11.', nuevo='Nuevo update',
   adios='Despídete<br>de Sonar', adiosp='Ya no lo necesitarás nunca más.', pasos=['Apaga o desinstala Sonar', 'Instala Re-Sonar', 'Conecta lo que te dé la gana'], gifs=['Sube lo que quieres oír', 'Arrastra una app a otro canal', 'Elige un aparato para cada canal'],
   menu='Tu menú rápido,<br>en cualquier pantalla', menup='¿Tienes varios monitores? Déjalo flotando al lado. Es transparente y se queda encima del juego.', formas=[('Botón', 'en el programa'), ('Icono', 'junto al reloj'), ('Ctrl+Alt+B', 'desde cualquier juego')],
+  mod='Enchufado,<br>o por su lado', modp='Un interruptor, y el DAC cambia de lado.', modd=[('Directo al DAC', 'Su ChatMix, su volumen, su sidetone y su micrófono.'), ('DAC aparte', 'Suenan tus audífonos inalámbricos. El DAC es tu pantalla y tu rueda.')],
   efe='Óyelo<br>a tu manera', efep='8D que da vueltas a tu alrededor, 3D, bajo fuerte, pasos, cine y concierto. Cada canal lleva el suyo.', mic='Que te oigan<br>como suenas', micp='Un botón ajusta tu nivel y quita el ruido. Luego graba cinco segundos y oye la diferencia.',
   bat='La batería,<br>siempre a la vista', cris='¿Te gusta<br>lo transparente?', crisp='Toma. El tema Cristal deja ver tu fondo, desenfocado, detrás de toda la ventana.', oled='Negro<br>de verdad', oledp='¿Tienes un monitor OLED o LED? Este tema deja el fondo totalmente oscuro. Solo brilla tu sonido.', upd='Instálalo<br>una vez', updp='Cada parche te llega dentro del programa. El botón sale arriba. Un clic y se actualiza.',
   dt='Tu GameDAC<br>Gen 2, con vida', dp='Catorce pantallas, sidetone, ganancia y ChatMix.', flu=['Tus apps', 'Tus canales', 'Tus aparatos'], ch=['Música', 'Juego', 'Chat', 'Media'], dev=['Altavoces', 'GameDAC Gen 2', 'Audífonos Bluetooth', 'Diadema USB'], fl='Cualquier marca. Cualquier mezcla.', soc='El mezclador que Sonar debió ser', dia=['Audífonos', 'Mouse', 'Control', 'Buds'],
@@ -38,6 +40,9 @@ def menu(x):
     return fondo(NOCHE) + f'''<style>.f{{position:absolute;left:70px;right:70px;bottom:52px;display:flex;gap:18px}}.f div{{flex:1;display:flex;align-items:center;gap:18px;background:#ffffff1f;border-radius:24px;padding:22px 26px;font:600 25px/1.25 Q}}.f b{{display:block;font:700 34px/1.1 Q;letter-spacing:-.03em}}</style><h2 style="left:66px;top:58px;font-size:92px">{x['menu']}</h2><p style="left:72px;top:252px;width:640px">{x['menup']}</p>
 {pant(70, 470, 620, 350, JUEGO)}{pant(716, 330, 830, 490, JUEGO)}<div class="w g" style="left:1130px;top:92px;width:400px;border-radius:26px;background:#140c2a40">{img('mini-Cristal', x)}</div>
 <div class="f">{''.join(f'<div><svg width="50" height="50" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none">{i}</svg><span><b>{a}</b>{b}</span></div>' for i, (a, b) in zip(ics, x['formas']))}</div>'''
+def modos(x):
+    cj = lambda l, k, t, s: f'<div style="position:absolute;left:{l}px;top:286px;width:700px"><div style="font:700 44px/1.1 Q;letter-spacing:-.035em">{t}</div><div style="font:600 25px/1.35 Q;margin-top:8px;height:70px">{s}</div><div class="w g" style="position:relative;margin-top:20px;height:470px;background:#081c4a"><img src="tmp/modo-{k}-{x["L"]}.png" style="width:1000px"></div></div>'
+    return fondo(MAR) + f'<h2 style="left:66px;top:56px;font-size:88px">{x["mod"]}</h2><p style="right:70px;top:78px;width:760px;font-size:33px;text-align:right">{x["modp"]}</p>' + cj(70, 'cable', *x['modd'][0]) + cj(830, 'suelto', *x['modd'][1])
 def efectos(x): return fondo(FUEGO) + f'''<h2 style="left:1010px;top:92px">{x['efe']}</h2><p style="left:1014px;top:306px;width:500px">{x['efep']}</p><div class="w g" style="left:-104px;top:74px;width:1070px">{img('canal', x)}</div>'''
 def microfono(x): return fondo(MAR) + f'''<h2 style="left:66px;top:92px;font-size:88px">{x['mic']}</h2><p style="left:72px;top:292px;width:530px">{x['micp']}</p><div class="w g" style="left:700px;top:74px;width:1090px">{img('micro', x)}</div>'''
 def bateria(x):
@@ -69,7 +74,7 @@ if __name__ == '__main__':
     with sync_playwright() as pw:
         b = pw.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox', '--allow-file-access-from-files']); p = b.new_page()
         for S, x in X.items():
-            for f, w, h in ((banner, 1600, 800), (social, 1280, 640), (descarga, 1600, 500), (adios, 1600, 540), (menu, 1600, 1060), (efectos, 1600, 760), (microfono, 1600, 760), (bateria, 1600, 540), (cristal, 1600, 740), (oled, 1600, 760), (update, 1600, 620), (portada, 1600, 760)):
+            for f, w, h in ((banner, 1600, 800), (social, 1280, 640), (descarga, 1600, 500), (adios, 1600, 540), (menu, 1600, 1060), (modos, 1600, 860), (efectos, 1600, 760), (microfono, 1600, 760), (bateria, 1600, 540), (cristal, 1600, 740), (oled, 1600, 760), (update, 1600, 620), (portada, 1600, 760)):
                 if hacer(f.__name__): foto(p, f(x), w, h, f'{DOC}/{f.__name__}{S}.png')
             if hacer('insignias'):
                 for k, (q, v) in zip(('version', 'windows', 'windows10', 'linux', 'dac', 'update', 'precio'), x['ins']): open(f'{DOC}/b-{k}{S}.svg', 'w', encoding='utf8').write(insignia(q, v))

@@ -52,19 +52,25 @@ struct Freno {   // limitador: mira 3 ms adelante, nunca pasa de -0.4 dB
 
 // Aprende a que volumen hablas y apaga lo que quede muy por debajo: musica de fondo, otra persona, teclado
 struct SoloVoz {
-  void sabido(float s) { if (s > 1.02f && s <= 32) { sube = va = s; ref = alto = .02f; } }   // lo de la vez pasada es una pista: hoy se confirma con la voz
-  float e = 0, ref = .003f, g = 0, r = 0, sube = 1, va = 1, cru = 0, crL = 0; int cola = 0, k = 0, n = 0; bool abre = false, sabe = false; float alto = .003f, oye = 0, sal = 1; std::vector<float> d;
+  void sabido(float s) { if (s > 1.02f && s <= 32) { sube = va = voz = s; ref = alto = .02f; } }   // lo de la vez pasada es una pista: hoy se confirma con la voz
+  float e = 0, ref = .003f, g = 0, r = 0, sube = 1, va = 1, cru = 0, crL = 0; int cola = 0, k = 0, n = 0; bool abre = false, sabe = false; float alto = .003f, oye = 0, sal = 1, voz = 0;   // voz: lo que hizo falta subir la ultima vez que hablaste de verdad
+  void cambia(float w) { ref *= w / sube; e *= w * w / (sube * sube); sube = w; }
+  std::vector<float> d;
   void antes(float* x, int m, float fs) {
     // la IA borra una senal muy bajita como si fuera ruido: si entra algo y no sale nada, se sube hasta que la reconozca
     float s = 0; for (int i = 0; i < m; i++) s += x[i] * x[i]; s = sqrtf(s / std::max(m, 1)); float t = m / fs; cru += (s - cru) * (1 - expf(-t / (s > cru ? .04f : .8f))); if (!sabe && cru > .0005f && r < cru * sube * .05f && cru * sube < .03f) { float w = std::min(sube * powf(10, 14 * t / 20), 32.f); ref *= w / sube; e *= w * w / (sube * sube); sube = w; }
+    // si con lo que sube se va a saturar, baja en el momento y no despues del grito
+    float pk = 0; for (int i = 0; i < m; i++) pk = std::max(pk, fabsf(x[i])); if (sube > 1 && pk * sube > .7f) cambia(std::max({1.f, .55f / pk, sube * .6f}));
     for (int i = 0; i < m; i++) { va += (sube - va) * (1 - expf(-1 / (fs * .02f))); x[i] = std::clamp(x[i] * va, -.98f, .98f); } }
   float op(float x, float fuerza, float fs) {
     if ((int)d.size() != (int)(fs * .006f)) { d.assign((size_t)(fs * .006f), 0); k = 0; e = g = 0; } float s = d[k]; d[k] = x; if (++k >= (int)d.size()) k = 0;   // 6 ms de adelanto: no se come el principio de las palabras
     float q = x * x; e += (q - e) * (1 - expf(-1 / (fs * (q > e ? .006f : .03f)))); if (!(n++ & 15)) { r = sqrtf(e); float t = 16 / fs; if (r > ref) ref += (r - ref) * (1 - expf(-t / .35f)); else ref += (std::max(r, .0006f) - ref) * (1 - expf(-t / (abre ? 12 : 600)));
       alto = std::max(ref, alto * expf(-t / 90)); if (!abre && r > ref * .035f && r > .0004f) { oye += t; if (oye > .12f) ref = std::max(ref * expf(-t / .5f), std::max(alto * (oye > 5 ? .2f : .35f), .0006f)); } else oye = std::max(0.f, oye - t * .5f);   // hablas mas bajo que antes: la puerta baja a buscarte
       float um = std::clamp(ref * powf(10, -(27 - 9 * fuerza) / 20), .00012f, .010f); if (r > um) { abre = true; cola = (int)(fs * .3f / 16); } else if (r < um * .45f && cola > 0 && --cola == 0) abre = false; else if (r >= um * .45f && abre) cola = std::max(cola, (int)(fs * .1f / 16));
-      if (abre && r > ref * .5f && r / va > .0006f) { if (ref > .03f && r > .02f) sabe = true; float falta = .05f / ref, p = falta > 3 ? 9.f : falta > 1.12f ? 2.f : falta < .4f ? -36.f : falta < .8f ? -12.f : 0; float w = std::clamp(sube * powf(10, p * t / 20), 1.f, 32.f); ref *= w / sube; e *= w * w / (sube * sube); sube = w; } }
-    float m = abre ? 1 : .006f + .1f * (1 - fuerza); g += (m - g) * (1 - expf(-1 / (fs * (m > g ? .004f : .07f)))); float w = ref > .0006f ? std::clamp(.09f / ref, 1.f, 4.f) : 1; sal += (w - sal) * (1 - expf(-1 / (fs * .4f))); return s * g * sal; }   // sale siempre a un volumen que las apps reconocen como voz
+      if (abre && r > ref * .5f && r / va > .0006f) { if (ref > .03f && r > .02f) sabe = true; float falta = .05f / ref, p = falta > 3 ? 9.f : falta > 1.12f ? 2.f : falta < .4f ? -36.f : falta < .8f ? -12.f : 0; float w = std::clamp(sube * powf(10, p * t / 20), 1.f, 32.f);
+        // el teclado y la respiracion tambien abren la puerta: sin hablar no puede pasar de 8 dB sobre lo que tu voz necesito
+        if (voz > 0 && w > voz * 2.5f && p > 0) w = std::max(std::min(sube, w), voz * 2.5f); cambia(w); if (sabe && r > .03f && falta < 1.6f) voz = voz <= 0 || sube < voz ? sube : voz * powf(10, .02f * t / 20); else if (voz > 0) voz = std::min(32.f, voz * powf(10, .05f * t / 20)); } }
+    float m = abre ? 1 : .006f + .1f * (1 - fuerza); g += (m - g) * (1 - expf(-1 / (fs * (m > g ? .004f : .07f)))); float w = ref > .0006f ? std::clamp(.09f / ref, 1.f, 4.f) : 1; sal += (w - sal) * (1 - expf(-1 / (fs * .4f))); if (float a = fabsf(x) * sal; a > .7f) sal += (.7f / fabsf(x) - sal) * (1 - expf(-1 / (fs * .0015f))); return s * g * sal; }   // sale siempre a un volumen que las apps reconocen como voz
 };
 struct Efectos {
   std::mutex m; Fx nuevo, f; bool cambio = true, usa = false; float fs = 0; std::unique_ptr<Limpiador> ia, iaNueva;

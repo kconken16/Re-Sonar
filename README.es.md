@@ -7,9 +7,9 @@
 **El mezclador de audio para los que están cansados de Sonar.**<br>
 Cada app con su barra y cada sonido por el aparato que quieras. De cualquier marca. Gratis.
 
-<img src="docs/b-version-es.svg" alt="versión 0.9.3 beta"> <img src="docs/b-windows-es.svg" alt="Windows 11"> <img src="docs/b-windows10-es.svg" alt="Windows 10: sin probar"> <img src="docs/b-linux-es.svg" alt="Linux: todavía no"> <img src="docs/b-dac-es.svg" alt="GameDAC Gen 2"> <img src="docs/b-update-es.svg" alt="se actualiza en el programa"> <img src="docs/b-precio-es.svg" alt="gratis">
+<img src="docs/b-version-es.svg" alt="versión 0.9.4 beta"> <img src="docs/b-windows-es.svg" alt="Windows 11"> <img src="docs/b-windows10-es.svg" alt="Windows 10: sin probar"> <img src="docs/b-linux-es.svg" alt="Linux: todavía no"> <img src="docs/b-dac-es.svg" alt="GameDAC Gen 2"> <img src="docs/b-update-es.svg" alt="se actualiza en el programa"> <img src="docs/b-precio-es.svg" alt="gratis">
 
-<a href="../../releases/latest"><b>Descargar Re-Sonar 0.9.3</b></a>
+<a href="../../releases/latest"><b>Descargar Re-Sonar 0.9.4</b></a>
 
 https://github.com/user-attachments/assets/85768205-0911-4d9a-b77c-c8066b2fdb3c
 
@@ -60,7 +60,10 @@ Y este es el de verdad, con un GIF puesto desde Re-Sonar:
 
 <img src="docs/dac-real.gif" alt="Un GameDAC Gen 2 real sobre una mesa, con una imagen puesta por Re-Sonar en su pantalla" width="100%">
 
+<img src="docs/modos-es.png" alt="Un interruptor para audífonos enchufados al DAC, o audífonos aparte con el DAC como pantalla y rueda" width="100%">
+
 - **Catorce pantallas:** tu mezcla, la canción que suena, radar, agujas, hora, baterías, tu PC, tu propia imagen o GIF, y más.
+- **Dos modos:** audífonos enchufados al DAC, o cualquier otro con el DAC como pantalla y rueda. El interruptor está en la barra izquierda.
 - **La rueda:** ChatMix con el canal que elijas. Si no tienes los audífonos en el DAC, puede mover tu mezcla o el volumen general.
 - **Lo demás:** sidetone, ganancia, volumen del micrófono, brillo y salida trasera.
 
@@ -90,7 +93,7 @@ Flota encima del juego y te avisa antes de que algo se te apague.
 Cada parche te llega dentro del programa. El botón sale arriba, le das un clic y se actualiza. Antes de instalar comprueba que el archivo sea idéntico al publicado aquí.
 
 ## Descárgalo
-<a href="../../releases/latest"><img src="docs/descarga-es.png" alt="Descargar Re-Sonar 0.9.3" width="100%"></a>
+<a href="../../releases/latest"><img src="docs/descarga-es.png" alt="Descargar Re-Sonar 0.9.4" width="100%"></a>
 
 1. Descarga el instalador desde [Releases](../../releases/latest) y ábrelo.
 2. Elige español o inglés y pulsa **Instalar**. Si Windows pregunta por un controlador de VB-Audio, acéptalo.
