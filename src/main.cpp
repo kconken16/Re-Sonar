@@ -7,7 +7,7 @@
 #include "pildora.h"
 #include "barra.h"
 #include "act.h"
-#define VER "0.9.8"
+#define VER "0.9.9"
 #include <windowsx.h>
 #include "sonido.h"
 #include <psapi.h>
@@ -112,7 +112,7 @@ static int girar(int de, int a) {   // devuelve lo que hay que ensenar en la pan
 static void paso_rueda() {
   static ULONGLONG tv = 0, tm = 0; static int cam = -1; static unsigned n = 0; const json d = Cfg.value("dac", json::object()); static int cabA = -1; bool cab = conCable(); if (cab != cabA) { cabA = cab; cam = -1; logf("dac: audifonos %s", cab ? "enchufados al DAC" : "sueltos"); } Rue.mix = !d.is_object() || d.value("rueda", true);   /* encendido en los dos modos: apagarlo y prenderlo en cada cambio trababa el DAC */ static int volA = -1; Rue.usa = true;
   if (++n % 3 == 0) { if (M.generalCambio()) { M.general(); M.apply(); } }
-  for (auto& p : Cab.canal) { wstring a = p.second.a; p.second.gan = M.mando(a) * M.deTodos(a); }
+  static wstring porDac; wstring van; for (auto& p : Cab.canal) { wstring a = p.second.a; p.second.gan = M.mando(a) * M.deTodos(a); if (Dev* x = a.empty() ? nullptr : M.dev(a); x && x->dac) van += a; } if (van != porDac) { porDac = van; Dac::repasar(6000); }   // empieza a entrarle sonido: el DAC ensena USB-1 y 96kHz/24bit
   bool on = Rue.mix && Rue.hay; if (on != M.fundido) { M.fundido = on; M.apply(); } float j = on ? Rue.juego / 100.f : 1, c = on ? Rue.chat / 100.f : 1; if (j != M.ruJ || c != M.ruC) { M.ruJ = j; M.ruC = c; M.apply(); }
   { static int jA = 100, cA = 100; int jj = Rue.juego, cc = Rue.chat; bool mov = jj != jA || cc != cA; jA = jj; cA = cc; if (tm != Rue.tMix || (mov && GetTickCount64() - Dac::gira < 1500)) { tm = Rue.tMix; Pan.avisoR(true, jj, cc); } } { int a = Rue.hay ? (int)Rue.vol : -1; bool aviso = tv != Rue.tVol; tv = Rue.tVol; if (a >= 0 && (aviso || (volA >= 0 && a != volA))) { int q = girar(volA, a); if (aviso || GetTickCount64() - Dac::gira < 1500) Pan.avisoR(false, q, 0); } volA = a; }
   if (int q = Rue.cam; q != cam) { cam = q; json e = Rue.estado(); e["uso"] = cab ? "cable" : "suelto"; post(Main, e); post(Mini, e); }

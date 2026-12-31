@@ -40,7 +40,7 @@ struct Rueda {
   struct Lado { HANDLE f = INVALID_HANDLE_VALUE; OVERLAPPED o{}; BYTE b[256]{}; bool espera = false, manda = false; int in = 0, out = 0; };
   static bool escribe(Lado& l, const std::vector<BYTE>& d) { std::vector<BYTE> r(std::max(l.out, 64)); std::copy(d.begin(), d.end(), r.begin()); OVERLAPPED o{}; o.hEvent = CreateEventW(0, TRUE, FALSE, 0); DWORD n = 0; bool ok = WriteFile(l.f, r.data(), (DWORD)l.out, &n, &o) || (GetLastError() == ERROR_IO_PENDING && WaitForSingleObject(o.hEvent, 300) == WAIT_OBJECT_0 && GetOverlappedResult(l.f, &o, &n, FALSE)); if (!ok) CancelIoEx(l.f, &o), GetOverlappedResult(l.f, &o, &n, TRUE); CloseHandle(o.hEvent); return ok; }
   // Las ordenes van por la misma via que la pantalla (FFC0); los avisos pueden llegar por cualquiera
-  static bool manda(std::vector<std::unique_ptr<Lado>>& v, const std::vector<BYTE>& d) { std::lock_guard<std::mutex> cerrojo(Dac::usb); for (auto& l : v) if (l->manda) return escribe(*l, d); return false; }
+  static bool manda(std::vector<std::unique_ptr<Lado>>& v, const std::vector<BYTE>& d) { if (d.size() > 1 && d[1] != LEE && d[1] != LEEP) Dac::repasar(4000); std::lock_guard<std::mutex> cerrojo(Dac::usb); for (auto& l : v) if (l->manda) return escribe(*l, d); return false; }
   static void abrir(std::vector<std::unique_ptr<Lado>>& v) {
     GUID g; HidD_GetHidGuid(&g); HDEVINFO d = SetupDiGetClassDevsW(&g, 0, 0, DIGCF_PRESENT | DIGCF_DEVICEINTERFACE); if (d == INVALID_HANDLE_VALUE) return; SP_DEVICE_INTERFACE_DATA i{}; i.cbSize = sizeof i;
     for (DWORD k = 0; SetupDiEnumDeviceInterfaces(d, 0, &g, k, &i); k++) {
@@ -77,7 +77,7 @@ struct Rueda {
       antes = t; bool mal = false; std::vector<HANDLE> e; for (auto& l : v) if (l->in) { if (!l->espera) { ResetEvent(l->o.hEvent); if (ReadFile(l->f, l->b, l->in, 0, &l->o) || GetLastError() == ERROR_IO_PENDING) l->espera = true; else mal = true; } e.push_back(l->o.hEvent); }
       if (e.empty()) Sleep(25);
       else if (!mal && WaitForMultipleObjects((DWORD)e.size(), e.data(), FALSE, 25) != WAIT_FAILED) for (auto& l : v) if (l->espera && WaitForSingleObject(l->o.hEvent, 0) == WAIT_OBJECT_0) {
-        DWORD n = 0; l->espera = false; if (!GetOverlappedResult(l->f, &l->o, &n, FALSE)) { mal = true; continue; } entender(l->b, (int)n);
+        DWORD n = 0; l->espera = false; if (!GetOverlappedResult(l->f, &l->o, &n, FALSE)) { mal = true; continue; } if (n && l->b[0] == 7) Dac::repasar(3000); entender(l->b, (int)n);
         if (visto < 14 || (n && l->b[0] == 7 && avisos < 30)) { visto++; if (l->b[0] == 7) avisos++; string s; char q[4]; for (DWORD i = 0; i < std::min<DWORD>(n, 26); i++) { sprintf(q, "%02x ", l->b[i]); s += q; } logf("dac dice: %s", s.c_str()); }
       }
       if (mal) { logf("dac: se desconecto"); cerrar(v); olvida(); falto = true; busca = GetTickCount64() + 2000; }

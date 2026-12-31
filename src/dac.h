@@ -41,6 +41,16 @@ typedef std::array<BYTE, 1024> Cuadro;   // 1 bit por punto, por filas, bit alto
 struct Dac {
   static inline std::mutex usb;   // ni un dibujo a medias ni una orden en medio de un dibujo: por ahi se trababa el aparato
   static inline std::atomic<ULONGLONG> gira{0};   // ultima vez que se movio la rueda
+  // El DAC tambien dibuja por su cuenta, encima de lo nuestro: el icono de Sonar al activar el ChatMix, "USB-1" y "96kHz/24bit" cuando empieza a entrar sonido, su volumen al girar la rueda.
+  // No hay forma de impedirselo ni avisa cuando lo hace: se vuelve a mandar el cuadro entero, seguido durante unos segundos tras cada una de esas cosas y dos veces por segundo siempre
+  static inline std::atomic<ULONGLONG> repasa{0};
+  static void repasar(ULONGLONG ms) { ULONGLONG h = GetTickCount64() + ms; if (h > repasa) repasa = h; }
+  static bool toca(bool puesto, bool cambia, ULONGLONG now, ULONGLONG ult, ULONGLONG gira, ULONGLONG repasa) { ULONGLONG p = now - ult; return !puesto || (cambia && p >= (now - gira < 1500 ? 110u : 45u)) || p >= (now < repasa ? 150u : 500u); }
+  // Contra el quemado: la imagen recorre 35 sitios, un punto cada 45 segundos, sin salirse de la pantalla
+  static void orbita(ULONGLONG now, int& dx, int& dy) { int k = (int)(now / 45000 % 70); if (k > 34) k = 69 - k; int f = k / 7, c = k % 7; dx = (f & 1 ? 6 - c : c) - 3; dy = f - 2; }
+  struct Caja { int x0 = 128, y0 = 64, x1 = -1, y1 = -1; void mide(const Cuadro& c) { for (int y = 0; y < 64; y++) for (int b = 0; b < 16; b++) if (BYTE v = c[y * 16 + b]) { y0 = std::min(y0, y); y1 = std::max(y1, y); for (int i = 0; i < 8; i++) if (v >> (7 - i) & 1) { x0 = std::min(x0, b * 8 + i); x1 = std::max(x1, b * 8 + i); } } } void cabe(int& dx, int& dy, int m) const { if (x1 < 0) return; dx = std::clamp(dx, -std::max(m, x0), std::max(m, 127 - x1)); dy = std::clamp(dy, -std::max(m, y0), std::max(m, 63 - y1)); } };
+  // Y cada 5 minutos una franja de 10 puntos la cruza al reves en poco mas de un segundo: descansa lo encendido y trabaja lo apagado
+  static bool barrido(ULONGLONG now, Cuadro& c) { ULONGLONG k = now % 300000; if (k > 1200) return false; int x = (int)(k * 138 / 1200) - 10; for (int X = std::max(0, x); X < std::min(128, x + 10); X++) for (int y = 0; y < 64; y++) c[y * 16 + X / 8] ^= 128 >> (X % 8); return true; }
   static inline std::atomic<ULONGLONG> pausa{0};   // mientras se le pregunta algo al aparato la pantalla espera: si no, la respuesta llega mezclada con el dibujo
   std::mutex m; Datos dat; json cfg = json::object(), iconos = json::object(); std::vector<Cuadro> img; std::vector<int> dur; std::atomic<bool> fin{false}, viva{false}, ver{false}; std::atomic<int> estado{0}; std::map<string, Cuadro> previa; std::thread h;   // estado: 0 no hay, 1 bien, 2 GG abierto
   static const char* const* nombresP() { static const char* N[] = {"mezcla", "micro", "cancion", "vis", "todo", "chatmix", "radar", "vu", "pc", "estrellas", "hora", "bateria", "texto", "imagen", nullptr}; return N; }
@@ -146,18 +156,19 @@ struct Dac {
   static Cuadro mover(const Cuadro& c, int dx, int dy) { if (!dx && !dy) return c; Cuadro o{}; for (int y = 0; y < 64; y++) for (int x = 0; x < 128; x++) { int a = x - dx, b = y - dy; if (a >= 0 && a < 128 && b >= 0 && b < 64 && c[b * 16 + a / 8] >> (7 - a % 8) & 1) o[y * 16 + x / 8] |= 128 >> (x % 8); } return o; }
   static bool hayGG() { bool r = false; HANDLE s = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0); PROCESSENTRY32W p{}; p.dwSize = sizeof p; if (s != INVALID_HANDLE_VALUE) { if (Process32FirstW(s, &p)) do r |= !_wcsicmp(p.szExeFile, L"SteelSeriesGG.exe") || !_wcsicmp(p.szExeFile, L"SteelSeriesEngine.exe"); while (Process32NextW(s, &p)); CloseHandle(s); } return r; }
   void correr() {
-    RoInitialize(RO_INIT_MULTITHREADED); Cancion can; Cuadro ultimo{}; bool puesto = false; ULONGLONG busca = 0, tCan = 0, tPrev = 0, t0 = GetTickCount64(); static const int DX[8] = {0, 1, 1, 0, -1, -1, 0, 0}, DY[8] = {0, 0, 1, 1, 1, 0, -1, 0};
+    RoInitialize(RO_INIT_MULTITHREADED); Cancion can; Cuadro ultimo{}; bool puesto = false; ULONGLONG busca = 0, tCan = 0, tPrev = 0, t0 = GetTickCount64(); Caja caja; string cajaDe;
     while (!fin) {
       ULONGLONG now = GetTickCount64(); if (now < pausa) { Sleep(6); continue; } double t = (now - t0) / 1000.; json c, ic; Datos d; { std::lock_guard<std::mutex> k(m); c = cfg; ic = iconos; d = dat; } bool on = c.value("on", false), v = ver;
       if ((on || v) && (now >= busca)) { busca = now + 3000; if (hid == INVALID_HANDLE_VALUE) abrir(); estado = hid == INVALID_HANDLE_VALUE ? 0 : hayGG() ? 2 : 1; }
+      bool ajena = estado == 2;   // con SteelSeries GG abierto manda GG: dos programas dibujando a la vez dejaban la pantalla revuelta
       if (!on && !v) { if (puesto) { devolver(); puesto = false; } cerrar(); estado = 0; busca = 0; Sleep(150); continue; }
       string id = c.value("cur", "mezcla"); std::vector<string> ro; if (c.value("rotar", false) && c.contains("rota") && c["rota"].is_array()) for (auto& x : c["rota"]) if (x.is_string()) ro.push_back(x); if (ro.size() > 1 && !v) id = ro[(size_t)(t / std::clamp(c.value("cada", 8), 3, 600)) % ro.size()];
       bool pideCan = id == "cancion" || v; for (auto& x : ro) pideCan |= x == "cancion"; if (pideCan && now - tCan > 1000) { tCan = now; can.leer(); } else if (can.suena && can.dura > 0) can.pos = std::min(can.dura, can.pos + .033);
-      LASTINPUTINFO li{sizeof li}; GetLastInputInfo(&li); bool ido = c.value("apaga", true) && GetTickCount() - li.dwTime > 300000 && d.gen < .001f; int q = c.value("mueve", true) ? (int)(now / 90000 % 8) : 7;
-      Cuadro f{}; if (!ido) f = dibujar(id, d, c, ic, can, t, DX[q], DY[q]); if (now < avT) f = rotulo();
-      if (on && hid != INVALID_HANDLE_VALUE) { ULONGLONG calma = now - gira < 1500 ? 110 : 45; if (!puesto || (f != ultimo && now - ult >= calma) || now - ult > 2000) {   /* con la rueda en marcha el aparato tiene mas que hacer: menos dibujos */ if (enviar(f)) { if (!puesto) logf("pantalla: dibujando %s", id.c_str()); puesto = true; ultimo = f; ult = now; } else { logf("pantalla: se desconecto (%lu)", GetLastError()); cerrar(); puesto = false; estado = 0; busca = now + 2000; } } } else if (!on && puesto) { devolver(); puesto = false; }
+      LASTINPUTINFO li{sizeof li}; GetLastInputInfo(&li); bool ido = c.value("apaga", true) && GetTickCount() - li.dwTime > 300000 && d.gen < .001f; bool cuida = c.value("mueve", true), barre = false;
+      Cuadro f{}; if (!ido) f = dibujar(id, d, c, ic, can, t, 0, 0); if (now < avT) f = rotulo(); else if (cuida && !ido) { if (cajaDe != id) { cajaDe = id; caja = Caja(); } caja.mide(f); int dx, dy; orbita(now, dx, dy); caja.cabe(dx, dy, id == "imagen" ? 2 : 1); f = mover(f, dx, dy); barre = barrido(now, f); }
+      if (on && !ajena && hid != INVALID_HANDLE_VALUE) { if (toca(puesto, f != ultimo, now, ult, gira, repasa)) {   /* con la rueda en marcha el aparato tiene mas que hacer: menos dibujos */ if (enviar(f)) { if (!puesto) { logf("pantalla: dibujando %s", id.c_str()); repasar(8000); } puesto = true; ultimo = f; ult = now; } else { logf("pantalla: se desconecto (%lu)", GetLastError()); cerrar(); puesto = false; estado = 0; busca = now + 2000; } } } else if (puesto && hid != INVALID_HANDLE_VALUE) { if (ajena) logf("pantalla: la suelto, SteelSeries GG esta abierto"); devolver(); puesto = false; }
       if (v) { bool todas = now - tPrev > 250; if (todas) tPrev = now; std::map<string, Cuadro> p; for (auto n = nombresP(); *n; n++) if (todas || id == *n) p[*n] = id == *n ? f : dibujar(*n, d, c, ic, can, t, 0, 0); std::lock_guard<std::mutex> k(m); for (auto& x : p) previa[x.first] = x.second; }
-      bool quieta = id == "hora" || id == "texto" || ido || (id == "imagen" && img.size() < 2); Sleep(quieta && !v ? 200 : 33);
+      bool quieta = id == "hora" || id == "texto" || ido || (id == "imagen" && img.size() < 2); Sleep(barre || now < repasa ? 33 : quieta && !v ? 200 : 33);
     }
     if (puesto) devolver(); cerrar(); RoUninitialize();
   }

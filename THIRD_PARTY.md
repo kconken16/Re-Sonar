@@ -14,3 +14,7 @@ What the GameDAC understands was checked against these projects. Their code was 
 - https://github.com/loteran/Arctis-Sound-Manager
 
 SteelSeries, Logitech, Pulsar, Microsoft and other brands belong to their owners. This project is not affiliated with them. / Las marcas pertenecen a sus dueños. Este proyecto no está afiliado con ellas.
+
+The opening and installer sounds use recordings from VSCO 2 Community Edition (CC0), and the video music also uses Virtuosity Drums (CC0). / Los sonidos de apertura y del instalador usan grabaciones de VSCO 2 Community Edition (CC0), y la musica del video tambien usa Virtuosity Drums (CC0):
+- https://github.com/sgossner/VSCO-2-CE
+- https://github.com/sfzinstruments/virtuosity_drums

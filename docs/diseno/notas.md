@@ -1,20 +1,18 @@
 ### Fixed
-- **DAC wheel:** with the DAC on its own, turning for volume could move the mix instead, and pressing the wheel did nothing. Now, in both modes, turning moves Master and pressing then turning moves the mix slider.
-- **Frozen DAC:** switching quickly between Direct and Solo could lock up the DAC and garble its screen. Re-Sonar no longer sends it those commands.
-- **Flashing meters:** every channel flickered while you moved ChatMix.
-- **Updates:** Re-Sonar only accepts the installer that matches the new version, and Try again looks for it from scratch.
+- **Garbled DAC screen:** if you use a GameDAC Gen 2, switching between Solo and Direct could leave its own text ("USB-1", "96kHz/24bit") mixed with the Re-Sonar picture. Now it cleans up in a moment.
+- **With SteelSeries GG open:** Re-Sonar lets go of the DAC screen, so the two programs no longer draw over each other.
 
 ### New
-- **Wheel dial under Master:** it shows where the wheel is. Click it to join it to Master or keep them separate.
-- **The switch follows your device:** pick the DAC in Master and it goes to Direct. Pick another one and it goes to Solo.
+- **Burn-in protection:** the picture on the DAC moves a little all the time and refreshes every 5 minutes. It helps if you leave a GIF or an image on. No system removes the risk completely, so rotating several is still best.
+- **New sound:** when the app opens and while it installs, played with real instruments.
+- **Update notice with a picture:** from this version on, each notice inside the app shows its own picture and color.
 
 ---
 ### Arreglado
-- **Rueda del DAC:** con el DAC aparte, girar para el volumen podía mover la mezcla, y presionar la rueda no hacía nada. Ahora, en los dos modos, girar mueve General, y presionar y girar mueve la barra de mezcla.
-- **DAC trabado:** cambiar rápido entre Directo y Aparte podía congelar el DAC y dañar el dibujo de su pantalla. Re-Sonar ya no le manda esas órdenes.
-- **Chispazos:** todos los canales parpadeaban al mover el ChatMix.
-- **Updates:** Re-Sonar solo acepta el instalador de la versión nueva, y Probar otra vez lo busca desde cero.
+- **Pantalla del DAC revuelta:** si usas un GameDAC Gen 2, pasar de Aparte a Directo podía dejar sus propios textos ("USB-1", "96kHz/24bit") mezclados con el dibujo de Re-Sonar. Ahora se limpia en un momento.
+- **Con SteelSeries GG abierto:** Re-Sonar suelta la pantalla del DAC, para que los dos programas no dibujen uno encima del otro.
 
 ### Nuevo
-- **Perilla debajo de General:** te dice dónde está la rueda. Con un clic la unes a General o la dejas aparte.
-- **El interruptor sigue a tu aparato:** si eliges el DAC en General, pasa a Directo. Si eliges otro, pasa a Aparte.
+- **Cuidado contra el quemado:** la imagen del DAC se mueve un poco todo el tiempo y se refresca cada 5 minutos. Ayuda si dejas un GIF o una imagen puesta. Ningún sistema quita el riesgo por completo: rotar varias sigue siendo lo mejor.
+- **Sonido nuevo:** al abrir el programa y mientras se instala, tocado con instrumentos de verdad.
+- **Aviso con imagen:** desde esta versión, cada aviso dentro del programa trae su imagen y su color.

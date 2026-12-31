@@ -7,7 +7,7 @@ on:
     inputs:
       etiqueta:
         description: "Release donde se pega / Release to attach it to"
-        default: "v0.9.8-beta"
+        default: "v0.9.9-beta"
 permissions:
   contents: write
 jobs:

@@ -15,8 +15,11 @@ def foto(p, n): p.clock.run_for(300); p.wait_for_timeout(220); p.screenshot(path
 def modos(p, L):
     clic(p, '[data-dtb=rueda]')
     for k in ('cable', 'suelto'): p.evaluate("k=>recv({t:'dacs',uso:k,hay:true,gg:false,lat:2,mic:8,gan:2,tras:1,bri:7,apag:2,modo:1,vol:70,j:60,c:100})", k); clic(p, f'.usg [data-uso={k}]'); p.clock.run_for(9000); foto(p, f'modo-{k}-{L}')
+def cuerpo(ver):   # las notas como salen en GitHub: la imagen de cada idioma lleva detras el color de la version
+    a, b = open(os.path.join(D, 'notas.md'), encoding='utf8').read().split('\n---\n'); c = re.search(r"^COLOR = '(.+?)'", open(os.path.join(D, 'generar.py'), encoding='utf8').read(), re.M)[1]; i = lambda s: f'![Re-Sonar {ver}](https://raw.githubusercontent.com/kconken16/Re-Sonar/v{ver}-beta/docs/novedades{s}.png{c})\n\n'
+    return i('') + a.strip() + '\n\n---\n' + i('-es') + b.strip()
 def aviso(p, L):   # la ventana que anuncia una version, con las notas de verdad (notas.md)
-    ver = re.search(r"VER = '([^']+)'", open(os.path.join(D, 'generar.py'), encoding='utf8').read())[1]; p.evaluate("([v,n])=>recv({t:'act',e:2,v,n})", [ver, open(os.path.join(D, 'notas.md'), encoding='utf8').read()]); p.clock.run_for(1200); p.wait_for_timeout(700); foto(p, f'update-{L}')
+    ver = re.search(r"VER = '([^']+)'", open(os.path.join(D, 'generar.py'), encoding='utf8').read())[1]; p.route('https://raw.githubusercontent.com/**', lambda r: r.fulfill(path=os.path.join(os.path.dirname(D), r.request.url.split('/docs/')[1].split('#')[0]))); p.evaluate("([v,n])=>recv({t:'act',e:2,v,n})", [ver, cuerpo(ver)]); p.clock.run_for(1200); p.wait_for_timeout(700); foto(p, f'update-{L}')
     p.add_style_tag(content='.mo3.fn{background:none!important}'); p.locator('.mv3').screenshot(path=f'{T}/pop-{L}.png', omit_background=True); clic(p, '.nvx'); p.evaluate("recv({t:'act',e:0})"); p.clock.run_for(400)
 def botones(b, L):   # el interruptor de la barra izquierda, de cerca
     p = pagina(b, L, 'Cristal', 5); p.add_style_tag(content='#rail .uso{padding:9px 7px 11px!important;border-radius:20px;background:#0d1230}')
