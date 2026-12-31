@@ -7,7 +7,7 @@
 #include "pildora.h"
 #include "barra.h"
 #include "act.h"
-#define VER "0.9.4"
+#define VER "0.9.5"
 #include <windowsx.h>
 #include "sonido.h"
 #include <psapi.h>
@@ -82,6 +82,13 @@ static void leerAtajos() {
 static void mirarAtajos() {
   auto ab = [](int k) { return (GetAsyncKeyState(k) & 0x8000) != 0; }; bool c = ab(VK_CONTROL), a = ab(VK_MENU), s = ab(VK_SHIFT), cambio = false;
   for (auto& x : Ata) { bool d = ab(x.k) && (!x.c || c) && (!x.a || a) && (!x.s || s); if (d == x.abajo) continue; x.abajo = d; bool on = x.hold ? d : d ? !x.on : x.on; if (on && !x.on) for (auto& y : Ata) if (&y != &x && y.mic == x.mic) y.on = false; if (on != x.on) { x.on = on; cambio = true; } } if (cambio) vozAhora();
+}
+// Versiones nuevas: al abrir, al volver a la ventana y cada media hora. Se anuncia una vez por version, aunque el programa este escondido
+static void globo(const wstring& t, const wstring& x);
+static void buscaSola() {
+  static ULONGLONG t0 = GetTickCount64(); static bool veia = false; static string dicho; ULONGLONG q = GetTickCount64(), u = Act.ta; bool ve = Main.show && !IsIconic(Main.w), vuelve = ve && !veia; veia = ve; if (!opt("actauto", true)) return;
+  if ((!u && q - t0 > 12000) || (u && (q - u > 1800000 || (Act.fallo && q - u > 300000) || (vuelve && q - u > 600000)))) Act.buscar(true);
+  if (Act.est == Nueva::HAY) { string v; { std::lock_guard<std::mutex> k(Act.m); v = Act.ver.substr(0, Act.ver.find('-')); } if (v != dicho) { dicho = v; if (!ve) globo(L"Re-Sonar " + u16(v), tx(L"Sali\u00f3 una versi\u00f3n nueva. Toca aqu\u00ed para ver qu\u00e9 trae.", L"A new version is out. Click here to see what's new.")); } }
 }
 // Rueda del DAC: que hace y a quien se lo cuenta
 // Con el sonido en otro aparato, el volumen del DAC queda libre: su rueda puede mover el balance de la mezcla o General. Apagado de fabrica.
@@ -168,7 +175,7 @@ static void onMsg(View& v, const json& j) {
 }
 static void fit(View& v) { if (v.c) { RECT r; GetClientRect(v.w, &r); v.c->putBounds(r); } }
 static void drop(View& v) { if (v.v) { v.v->Release(); v.v = nullptr; } if (v.c) { v.c->Close(); v.c->Release(); v.c = nullptr; } v.ready = false; }
-static void noWeb() { MessageBoxW(0, L"Falta el componente WebView2 de Microsoft, que suele venir con Windows 11.\n\nInstálalo desde: https://go.microsoft.com/fwlink/p/?LinkId=2124703", APP, MB_ICONINFORMATION); }
+static void noWeb() { static bool ya = false; if (ya) return; ya = true; MessageBoxW(0, L"Falta el componente WebView2 de Microsoft, que suele venir con Windows 11.\n\nInstálalo desde: https://go.microsoft.com/fwlink/p/?LinkId=2124703", APP, MB_ICONINFORMATION); }
 static wstring html() { static wstring h; if (h.empty()) { HRSRC r = FindResourceW(HI, MAKEINTRESOURCEW(10), RT_RCDATA); h = u16(string((char*)LockResource(LoadResource(HI, r)), SizeofResource(HI, r))); } return h; }
 static int Gen = 0;   // las respuestas de un intento viejo se descartan
 static void attach(View& v);
@@ -230,13 +237,13 @@ static LRESULT CALLBACK HostProc(HWND w, UINT m, WPARAM a, LPARAM l) {
     case WM_DESLIZA: if (Mini.w && Mini.show && FM && !Moviendo) { Moviendo = true; post(Mini, {{"t", "quieto"}, {"on", true}}); ReleaseCapture(); bool q = deslizar(Mini.w); Moviendo = false; if (Mini.c) Mini.c->NotifyMoved(); post(Mini, {{"t", "quieto"}, {"on", false}}); if (q) sitio("menu", Mini.w); vivo(); } return 0;
     case WM_DESTAPA: if (Tapa) { tapar(false); if (Main.show) SetForegroundWindow(Main.w); } return 0;
     case WM_HOTKEY: if (a == 1) muteMics(-1); else if (a == 2) { if (FM) ponFlo("menu", false); else if (Mini.show) hide(Mini); else open(Mini); } else if (Dev* d = M.defOut()) { float g = 0; if (d->vol) d->vol->GetMasterVolumeLevelScalar(&g); int lim = 100; const json o = Cfg.value("opt", json::object()); if (o.is_object() && o.contains("lim") && o["lim"].is_number()) lim = o["lim"]; ponVol(d, std::clamp(roundf(g * 100) + (a == 3 ? 2 : -2), 0.f, (float)std::max(lim, (int)roundf(g * 100)))); postState(Main); postState(Mini); } return 0;
-    case WM_TRAY: if (l == WM_LBUTTONUP) { if (FM) ponFlo("menu", false); else if (Mini.show || GetTickCount64() - Mini.hid < 250) hide(Mini); else open(Mini); } else if (l == WM_LBUTTONDBLCLK) open(Main); else if (l == WM_MBUTTONUP) muteMics(-1);
+    case WM_TRAY: if (l == WM_LBUTTONUP) { if (FM) ponFlo("menu", false); else if (Mini.show || GetTickCount64() - Mini.hid < 250) hide(Mini); else open(Mini); } else if (l == WM_LBUTTONDBLCLK) open(Main); else if (l == WM_MBUTTONUP) muteMics(-1); else if (l == NIN_BALLOONUSERCLICK) open(Main);
       else if (l == WM_RBUTTONUP) { HMENU h = CreatePopupMenu(); AppendMenuW(h, 0, 1, tx(L"Abrir", L"Open")); AppendMenuW(h, 0, 2, TrayMuted ? tx(L"Activar micrófonos", L"Unmute microphones") : tx(L"Silenciar micrófonos", L"Mute microphones")); AppendMenuW(h, MF_SEPARATOR, 0, 0); AppendMenuW(h, 0, 3, tx(L"Salir", L"Exit")); POINT p; GetCursorPos(&p); SetForegroundWindow(w); int c = TrackPopupMenu(h, TPM_RETURNCMD | TPM_RIGHTBUTTON, p.x, p.y, 0, w, 0); DestroyMenu(h); if (c == 1) open(Main); if (c == 2) muteMics(-1); if (c == 3) { Quit = true; DestroyWindow(w); } } return 0;
     case WM_TIMER:
       if (a == T_TEC) { mirarAtajos(); return 0; } if (a == T_LV) paso_rueda();
       if (a == T_LV) { bool vis = (Main.show && !IsIconic(Main.w) && Main.ready) || (Mini.show && Mini.ready); static int skip = 0; bool work = vis || Pan.usa(); for (auto& c : M.ch) work |= c.parejo || c.ceder > 0; if (!work && ++skip % 16) return 0; json j = M.tick(vis); alDia(); if (vis && j.contains("d")) for (auto& x : Cab.mic) if (x.suena && !x.caido && j["d"].contains(u8(x.de))) { int q[2]; static int va[2][2] = {}; for (int k = 0; k < 2; k++) { q[k] = (int)lroundf(std::min(1.f, (k ? x.vivo : x.sale).exchange(0)) * 1000); int& u = va[&x - Cab.mic][k]; if (!q[k]) q[k] = u * 3 / 4; u = q[k]; } j["d"][u8(x.de)] = {q[0], q[0], q[1]}; /* sale a las apps, entra */ }
         if (vis) { json c = json::object(); static std::map<string, std::array<int, 2>> an; for (auto& x : Cab.canal) if (!x.second.de.empty()) { int q[2] = {(int)lroundf(std::min(1.f, x.second.saL.exchange(0)) * 1000), (int)lroundf(std::min(1.f, x.second.saR.exchange(0)) * 1000)}; auto& u = an[x.first]; for (int k = 0; k < 2; k++) { if (!x.second.suena) q[k] = 0; else if (!q[k]) q[k] = u[k] * 3 / 4; u[k] = q[k]; } float g = M.mando(x.second.a); c[x.first] = {(int)(q[0] * g), (int)(q[1] * g)}; } if (!c.empty()) j["c"] = c; }   /* lo que de verdad pasa por el canal */ if (vis) { if (Main.show) post(Main, j); if (Mini.show) post(Mini, j); } }
-      if (a == T_SCAN) { static int min = 0; if (++min % 20 == 0) Cab.recuerdaVoz(); latido(Main); latido(Mini); if (FM) vivo(); Pil.arriba(); Cab.paso(M, micNames()); M.scan(); M.general(); trayState(); aLaVista(); barra(); Mal = M.salidaMal(); { static int ac = -1; static ULONGLONG ta = 0; ULONGLONG q = GetTickCount64(); if (opt("actauto", true) && q > 90000 && (!ta || q - ta > 10800000) && !Mini.show) { ta = q; Act.buscar(); } if (int c = Act.cam; c != ac) { ac = c; post(Main, Act.estado()); } } for (View* v : {&Main, &Mini}) if (v->show) { static string last[2]; string s = estadoM(false).dump(-1, ' ', false, json::error_handler_t::replace); string& o = last[v->mini]; if (s != o) { o = s; postState(*v); listen(); } } else if (v->c && v->hid && GetTickCount64() - v->hid > 45000) drop(*v); }   // oculta: la interfaz se descarga y queda solo el motor
+      if (a == T_SCAN) { static int min = 0; if (++min % 20 == 0) Cab.recuerdaVoz(); latido(Main); latido(Mini); if (FM) vivo(); Pil.arriba(); Cab.paso(M, micNames()); M.scan(); M.general(); trayState(); aLaVista(); barra(); Mal = M.salidaMal(); buscaSola(); { static int ac = -1; if (int c = Act.cam; c != ac) { ac = c; post(Main, Act.estado()); } } for (View* v : {&Main, &Mini}) if (v->show) { static string last[2]; string s = estadoM(false).dump(-1, ' ', false, json::error_handler_t::replace); string& o = last[v->mini]; if (s != o) { o = s; postState(*v); listen(); } } else if (v->c && v->hid && GetTickCount64() - v->hid > 45000) drop(*v); }   // oculta: la interfaz se descarga y queda solo el motor
       if (a == T_SAVE) { KillTimer(w, T_SAVE); saveCfg(); } return 0;
     case WM_ENDSESSION: if (a) { DeleteFileW(file(L"abierto").c_str()); saveCfg(); M.ruJ = M.ruC = 1; M.general(true); M.apply(); Rue.parar(); Pan.parar(); Bat.parar(); Cab.parar(M); } return 0;
     case WM_DESTROY: Act.parar(); Ape.parar(); Pil.cerrar(); Bar.cerrar(); DeleteFileW(file(L"abierto").c_str()); M.ruJ = M.ruC = 1; M.general(true); M.apply(); Rue.parar(); Pan.parar(); Bat.parar(); Cab.parar(M); tray(NIM_DELETE); saveCfg(); PostQuitMessage(0); return 0;

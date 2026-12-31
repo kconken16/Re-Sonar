@@ -7,9 +7,9 @@
 **The audio mixer for people who are tired of Sonar.**<br>
 Each app on its own fader, each sound on the device you want. Any brand. Free.
 
-<img src="docs/b-version.svg" alt="version 0.9.4 beta"> <img src="docs/b-windows.svg" alt="Windows 11"> <img src="docs/b-windows10.svg" alt="Windows 10: not tested yet"> <img src="docs/b-linux.svg" alt="Linux: not yet"> <img src="docs/b-dac.svg" alt="GameDAC Gen 2"> <img src="docs/b-update.svg" alt="updates inside the app"> <img src="docs/b-precio.svg" alt="free">
+<img src="docs/b-version.svg" alt="version 0.9.5 beta"> <img src="docs/b-windows.svg" alt="Windows 11"> <img src="docs/b-windows10.svg" alt="Windows 10: not tested yet"> <img src="docs/b-linux.svg" alt="Linux: not yet"> <img src="docs/b-dac.svg" alt="GameDAC Gen 2"> <img src="docs/b-update.svg" alt="updates inside the app"> <img src="docs/b-precio.svg" alt="free">
 
-<a href="../../releases/latest"><b>Download Re-Sonar 0.9.4</b></a>
+<a href="../../releases/latest"><b>Download Re-Sonar 0.9.5</b></a>
 
 https://github.com/user-attachments/assets/e1303fa7-9ef0-4597-89c1-b41bbc7b5712
 
@@ -43,6 +43,7 @@ Your whole mix in a small see-through panel. If you have several monitors, leave
 
 - **Three ways to open it:** the button in the app, the icon next to the Windows clock or `Ctrl+Alt+B`.
 - **It sets itself up.** The icon shows next to the clock from the start.
+- **Mix two channels.** Slide between them right there. Turn it on with the pencil.
 - **Real glass.** The drop at the top of the panel sets how see-through it is, right there. You also choose which channels show and whether it stays locked in place.
 
 ## You like it see-through? There you go
@@ -88,12 +89,12 @@ This is the real one, showing a GIF from Re-Sonar:
 It floats over your game and warns you before something dies on you.
 
 ## Install it once
-<img src="docs/update.png" alt="The New update button at the top of the app" width="100%">
+<img src="docs/update.png" alt="The window that announces a new version and what changed" width="100%">
 
-Each patch reaches you inside the app. The button shows up at the top, you click it and it updates. Before installing, it checks that the file is identical to the one published here.
+Each patch reaches you inside the app. A window tells you what changed, you click and it updates. You can also check from the left bar. Before installing, it checks that the file is identical to the one published here.
 
 ## Get it
-<a href="../../releases/latest"><img src="docs/descarga.png" alt="Download Re-Sonar 0.9.4" width="100%"></a>
+<a href="../../releases/latest"><img src="docs/descarga.png" alt="Download Re-Sonar 0.9.5" width="100%"></a>
 
 1. Download the installer from [Releases](../../releases/latest) and open it.
 2. Pick English or Spanish and press **Install**. If Windows asks about a VB-Audio driver, accept it.

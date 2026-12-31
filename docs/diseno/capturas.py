@@ -1,5 +1,5 @@
 """Fotos y cuadros de la interfaz real de Re-Sonar, con datos de ejemplo. Uso: bash build.sh; python3 docs/diseno/capturas.py  (necesita google-chrome y playwright)"""
-import os, json
+import os, json, re
 from playwright.sync_api import sync_playwright
 D = os.path.dirname(os.path.abspath(__file__)); RA = os.path.dirname(os.path.dirname(D)); T = os.path.join(D, 'tmp'); os.makedirs(T, exist_ok=True)
 MOCK = '''const MINI=document.documentElement?.classList.contains('mini')||location.hash==='#mini';window.sent=[];window.st={t:'st',rutas:true,d:[{id:'o1',n:'Auriculares USB',in:false,def:true,v:78,m:false},{id:'o2',n:'Altavoces',in:false,def:false,v:60,m:false},{id:'o3',n:'GameDAC Gen 2',in:false,def:false,v:60,m:false},{id:'i1',n:'Micrófono USB',in:true,def:true,v:88,m:false}],a:{'spotify.exe':{n:'Spotify',out:true,in:false,v:54},'fortniteclient-win64-shipping.exe':{n:'Fortnite',out:true,in:false,v:72},'steam.exe':{n:'Steam',out:true,in:false,v:100},'discord.exe':{n:'Discord',out:true,in:true,v:62,mic:'i1'},'chrome.exe':{n:'Google Chrome',out:true,in:false,v:80},'vlc.exe':{n:'VLC',out:true,in:false,v:70},'sistema':{n:'Sonidos de Windows',out:true,in:false,v:100}}};
@@ -15,6 +15,9 @@ def foto(p, n): p.clock.run_for(300); p.wait_for_timeout(220); p.screenshot(path
 def modos(p, L):
     clic(p, '[data-dtb=rueda]')
     for k in ('cable', 'suelto'): p.evaluate("k=>recv({t:'dacs',uso:k,hay:true,gg:false,lat:2,mic:8,gan:2,tras:1,bri:7,apag:2,modo:1,vol:70,j:60,c:100})", k); clic(p, f'.usg [data-uso={k}]'); p.clock.run_for(9000); foto(p, f'modo-{k}-{L}')
+def aviso(p, L):   # la ventana que anuncia una version, con las notas de verdad (notas.md)
+    ver = re.search(r"VER = '([^']+)'", open(os.path.join(D, 'generar.py'), encoding='utf8').read())[1]; p.evaluate("([v,n])=>recv({t:'act',e:2,v,n})", [ver, open(os.path.join(D, 'notas.md'), encoding='utf8').read()]); p.clock.run_for(1200); p.wait_for_timeout(700); foto(p, f'update-{L}')
+    p.add_style_tag(content='.mo3.fn{background:none!important}'); p.locator('.mv3').screenshot(path=f'{T}/pop-{L}.png', omit_background=True); clic(p, '.nvx'); p.evaluate("recv({t:'act',e:0})"); p.clock.run_for(400)
 def botones(b, L):   # el interruptor de la barra izquierda, de cerca
     p = pagina(b, L, 'Cristal', 5); p.add_style_tag(content='#rail .uso{padding:9px 7px 11px!important;border-radius:20px;background:#0d1230}')
     for k in ('cable', 'suelto'): p.evaluate("k=>recv({t:'dacs',uso:k,hay:true,gg:false,lat:2,mic:8,gan:2,tras:1,bri:7,apag:2,modo:1,vol:70,j:100,c:100})", k); clic(p, f'#rail [data-uso={k}]'); p.clock.run_for(9000); p.wait_for_timeout(200); p.locator('#rail .uso').screenshot(path=f'{T}/boton-{k}-{L}.png', omit_background=True)
@@ -25,7 +28,7 @@ def todas(b):
         for t in ('Cristal', 'OLED'):
             p = pagina(b, L, t); foto(p, f'mezcla-{t}-{L}'); clic(p, '#tabs button[data-act=mas], #rail .mz') if 0 else None
             if t == 'Cristal':
-                p.evaluate("recv({t:'act',e:2,v:'0.9.4'})"); p.clock.run_for(300); foto(p, f'update-{L}'); p.evaluate("recv({t:'act',e:0})")
+                aviso(p, L)
                 clic(p, 'section .hd[data-go="ch:juego"]'); clic(p, '[data-plan]:nth-of-type(8)'); foto(p, f'canal-{L}')
                 clic(p, '#tabs [data-go="mic:i1"]'); clic(p, '[data-mr]'); p.clock.run_for(5300); clic(p, '[data-plan]:nth-of-type(6)'); foto(p, f'micro-{L}')
                 clic(p, '#rail [data-go=dac]'); foto(p, f'dac-{L}'); modos(p, L)
