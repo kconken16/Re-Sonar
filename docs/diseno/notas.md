@@ -6,7 +6,7 @@
 - **One device for all:** pick it in Master and every channel follows. You can still change one by hand.
 - **New Settings:** the version and the update button come first.
 - **Cleaner app:** four buttons on the left instead of ten. Mix, Scenes and Sounds now live together in Studio.
-- **Master and the DAC wheel:** if you want, join them in Settings > Sound, and the fader moves when you turn the wheel. Off by default.
+- **Master and the DAC wheel:** if you want, join them in Devices > DAC > Wheel, and the fader moves when you turn the wheel. Off by default.
 - **Apps without a channel:** they no longer sit in Master. Use the No channel button to place them.
 
 ### Good to know
@@ -21,7 +21,7 @@
 - **Un aparato para todos:** lo eliges en General y todos los canales lo siguen. Si quieres, cambias uno a mano.
 - **Ajustes nuevos:** la versión y el botón de update salen de primero.
 - **Más limpio:** cuatro botones a la izquierda en vez de diez. Mezcla, Escenas y Sonidos ahora están juntos en Estudio.
-- **General y la rueda del DAC:** si quieres, los unes en Ajustes > Sonido y la barra se mueve al girar la rueda. Viene apagado.
+- **General y la rueda del DAC:** si quieres, los unes en Aparatos > DAC > Rueda y la barra se mueve al girar la rueda. Viene apagado.
 - **Apps sin canal:** ya no salen dentro de General. Con el botón Sin canal las pones donde quieras.
 
 ### Ojo
